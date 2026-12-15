@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- TVOME-VERSAO:2026-12-15b-auditoria-dois -->
+<!-- TVOME-VERSAO:2026-12-15c-arrastar-proxima -->
 <html lang="pt-BR">
 <head>
 <script>/*GUARDIAO-V2-SILENCIOSO sistema=tvome*/
@@ -115,10 +115,11 @@ input[type=email],input[type=password],input[type=text],input[type=tel]{width:10
 .girando{width:74px;height:74px;border:8px solid var(--borda);border-top-color:var(--amarelo);border-radius:50%;margin:0 auto 18px;animation:gira 1s linear infinite}
 @keyframes gira{to{transform:rotate(360deg)}}
 #telaChamada{position:fixed;inset:0;background:#000;display:none;z-index:50}
-#videoOutro{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#1a1a2e}
+#videoOutro{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#1a1a2e;touch-action:pan-y;will-change:transform}
+#dicaArraste{position:absolute;top:calc(64px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;padding:8px 16px;border-radius:22px;font-size:15px;font-weight:700;z-index:3;pointer-events:none;white-space:nowrap;transition:opacity .6s}
 #videoMeu{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:104px;height:140px;object-fit:cover;border-radius:14px;border:2px solid rgba(255,255,255,.7);background:#222;z-index:3}
 #nomeOutro{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;background:rgba(0,0,0,.55);padding:7px 13px;border-radius:20px;font-weight:700;z-index:3}
-#semVideo{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--fraco);font-size:17px;text-align:center;padding:20px}
+#semVideo{position:absolute;inset:0;touch-action:pan-y;will-change:transform;display:none;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--fraco);font-size:17px;text-align:center;padding:20px}
 .controles{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;z-index:4;padding:0 10px;flex-wrap:wrap}
 .ctl{width:60px;height:60px;border-radius:50%;border:none;font-size:25px;cursor:pointer;background:rgba(255,255,255,.18);color:#fff;backdrop-filter:blur(4px)}
 .ctl.desligado{background:var(--vermelho)}
@@ -249,6 +250,7 @@ input[type=email],input[type=password],input[type=text],input[type=tel]{width:10
   <video id="videoOutro" autoplay playsinline></video>
   <div id="semVideo"><div style="font-size:56px">📺</div><div id="semVideoTxt">Conectando o vídeo…</div></div>
   <div id="nomeOutro">…</div>
+  <div id="dicaArraste">👆 Arraste para o lado para ver outra pessoa</div>
   <video id="videoMeu" autoplay playsinline muted></video>
   <button id="btnDenunciar">🚨 Denunciar</button>
   <div id="chatBox">
@@ -281,7 +283,7 @@ input[type=email],input[type=password],input[type=text],input[type=tel]{width:10
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" defer></script>
 <script>
 'use strict';
-var TVOME_VERSAO='2026-12-15b-auditoria-dois';
+var TVOME_VERSAO='2026-12-15c-arrastar-proxima';
 var FB_CONFIG={"apiKey":"AIzaSyC_IGcU_KXXOQcLo4neNIiYB6BwkswbTy8","authDomain":"pizza-perfect-de5ba.firebaseapp.com","databaseURL":"https://pizza-perfect-de5ba-default-rtdb.firebaseio.com","projectId":"pizza-perfect-de5ba","storageBucket":"pizza-perfect-de5ba.firebasestorage.app","messagingSenderId":"425185317336","appId":"1:425185317336:web:824bfe590b73624b7022ad"};
 var MOTIVOS=['Gestos obscenos','Nudez','Menor de idade','Assédio','Outro'];
 var $=function(id){return document.getElementById(id)};
@@ -304,7 +306,7 @@ function escolherPar(eu,lista,bloqueados,agora){
   return cands[0]||null;
 }
 function salaIdDe(eu,outro){var ids=[eu.uid,outro.uid].sort();return ids.join('_')+'_'+Math.max(eu.entrouEm||eu.ts||0,outro.entrouEm||outro.ts||0)}
-window.TVOME_TEST={compativel:compativel,escolherPar:escolherPar,salaIdDe:salaIdDe,MOTIVOS:MOTIVOS,versao:TVOME_VERSAO};
+window.TVOME_TEST={compativel:compativel,escolherPar:escolherPar,salaIdDe:salaIdDe,avaliarArrasto:avaliarArrasto,arrastoPermitido:arrastoPermitido,MOTIVOS:MOTIVOS,versao:TVOME_VERSAO};
 
 /* ---------- estado ---------- */
 var auth=null,db=null,usuario=null,perfil=null;
@@ -532,6 +534,18 @@ function tentarParear(par){
   }
 }
 
+
+/* ---------- arrastar para o lado = próxima pessoa ---------- */
+function avaliarArrasto(dx,largura){
+  var limite=Math.max(70,Math.min(120,(largura||360)*0.25));
+  if(Math.abs(dx)>=limite)return dx<0?'esquerda':'direita';
+  return null;
+}
+function arrastoPermitido(alvo){
+  if(!alvo||!alvo.closest)return true;
+  return !alvo.closest('button,input,form,#chatBox,#videoMeu,#modalDenuncia');
+}
+
 /* ---------- chamada WebRTC ---------- */
 function ouvirSala(ref,evento,fn){ref.on(evento,fn);ouvintesSala.push([ref,evento,fn])}
 function aplicarIce(c){
@@ -555,6 +569,7 @@ function abrirChamada(ref){
   $('semVideo').style.display='flex';
   $('semVideoTxt').textContent='Conectando com '+outroNome+'…';
   $('chatMsgs').innerHTML='';
+  moverVideo(0,false);mostrarDicaArraste();
   $('videoMeu').srcObject=streamLocal;
   pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
   streamLocal.getTracks().forEach(function(t){pc.addTrack(t,streamLocal)});
@@ -652,11 +667,61 @@ function encerrarChamada(avisarOutro){
   if(pc){try{pc.close()}catch(e){}pc=null}
   icePendentes=[];remotoStream=null;
   $('videoOutro').srcObject=null;
+  if(typeof moverVideo==='function')moverVideo(0,false);
   $('telaChamada').style.display='none';
   outroUid=null;salaId=null;
 }
 $('ctlSair').onclick=function(){encerrarChamada(true);mostrar('telaInicio')};
-$('ctlProxima').onclick=function(){encerrarChamada(true);entrarNaFila()};
+$('ctlProxima').onclick=function(){passarPessoa()};
+/* gesto: passar o vídeo para o lado vê outra pessoa */
+var arraste=null;
+function moverVideo(dx,animar){
+  [$('videoOutro'),$('semVideo')].forEach(function(el){
+    el.style.transition=animar?'transform .28s ease,opacity .28s ease':'none';
+    el.style.transform=dx?'translateX('+(dx*0.65)+'px) rotate('+(dx*0.012)+'deg)':'';
+    el.style.opacity=dx?String(Math.max(.45,1-Math.abs(dx)/420)):'';
+  });
+}
+function mostrarDicaArraste(){
+  var d=$('dicaArraste');if(!d)return;
+  var visto=false;try{visto=localStorage.getItem('tvome_arraste_visto')==='1'}catch(e){}
+  d.style.opacity=visto?'0':'1';d.style.display=visto?'none':'block';
+  if(!visto)setTimeout(function(){d.style.opacity='.55'},6000);
+}
+function passarPessoa(){
+  try{localStorage.setItem('tvome_arraste_visto','1')}catch(e){}
+  moverVideo(0,false);
+  encerrarChamada(true);entrarNaFila();
+}
+(function(){
+  var tela=$('telaChamada');
+  tela.addEventListener('pointerdown',function(e){
+    if(!salaRef||!arrastoPermitido(e.target))return;
+    arraste={id:e.pointerId,x0:e.clientX,y0:e.clientY,dx:0};
+  });
+  tela.addEventListener('pointermove',function(e){
+    if(!arraste||e.pointerId!==arraste.id)return;
+    var dx=e.clientX-arraste.x0,dy=e.clientY-arraste.y0;
+    if(Math.abs(dy)>Math.abs(dx)*1.4&&Math.abs(arraste.dx)<12){arraste=null;moverVideo(0,true);return}
+    arraste.dx=dx;moverVideo(dx,false);
+  });
+  function soltar(e){
+    if(!arraste||e.pointerId!==arraste.id)return;
+    var dx=arraste.dx;arraste=null;
+    if(avaliarArrasto(dx,window.innerWidth)){
+      moverVideo(dx<0?-window.innerWidth:window.innerWidth,true);
+      setTimeout(passarPessoa,240);
+    }else moverVideo(0,true);
+  }
+  tela.addEventListener('pointerup',soltar);
+  tela.addEventListener('pointercancel',soltar);
+  document.addEventListener('keydown',function(e){
+    if(!salaRef||(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'))return;
+    if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;
+    passarPessoa();
+  });
+})();
+
 $('ctlMic').onclick=function(){
   var t=streamLocal&&streamLocal.getAudioTracks()[0];if(!t)return;
   t.enabled=!t.enabled;this.classList.toggle('desligado',!t.enabled);this.textContent=t.enabled?'🎤':'🔇';
