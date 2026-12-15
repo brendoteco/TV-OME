@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- TVOME-VERSAO:2026-12-15i-pais-brasil-outros -->
+<!-- TVOME-VERSAO:2026-12-15j-pareamento-verdade -->
 <html lang="pt-BR">
 <head>
 <script>/*GUARDIAO-V2-SILENCIOSO sistema=tvome*/
@@ -297,6 +297,8 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda
       <div class="girando"></div>
       <h2>Procurando uma pessoa para você…</h2>
       <p style="color:var(--fraco);margin-top:8px" id="esperaInfo">Você está na fila. Assim que alguém compatível entrar, a chamada começa sozinha.</p>
+      <p style="color:var(--fraco);margin-top:8px;font-size:14px" id="esperaContagem"></p>
+      <button class="btn oculto" id="btnVerTodos">👥 Ver todos (ambos • todos os países)</button>
       <button class="btn cinza" id="btnCancelarEspera">Cancelar e voltar</button>
     </div>
   </section>
@@ -450,7 +452,7 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" defer></script>
 <script>
 'use strict';
-var TVOME_VERSAO='2026-12-15i-pais-brasil-outros';
+var TVOME_VERSAO='2026-12-15j-pareamento-verdade';
 var FB_CONFIG={"apiKey":"AIzaSyC_IGcU_KXXOQcLo4neNIiYB6BwkswbTy8","authDomain":"pizza-perfect-de5ba.firebaseapp.com","databaseURL":"https://pizza-perfect-de5ba-default-rtdb.firebaseio.com","projectId":"pizza-perfect-de5ba","storageBucket":"pizza-perfect-de5ba.firebasestorage.app","messagingSenderId":"425185317336","appId":"1:425185317336:web:824bfe590b73624b7022ad"};
 var MOTIVOS=['Gestos obscenos','Nudez','Menor de idade','Assédio','Outro'];
 var $=function(id){return document.getElementById(id)};
@@ -488,12 +490,23 @@ function rotuloQuerPais(q){
 function escolherPar(eu,lista,bloqueados,agora){
   bloqueados=bloqueados||{};agora=agora||Date.now();
   var cands=(lista||[]).filter(function(o){
-    return compativel(eu,o)&&!bloqueados[o.uid]&&(agora-(o.ts||0))<25000;
+    var bl=bloqueados[o.uid];var bloqueado=bl===true||(typeof bl==='number'&&bl>agora);
+    return compativel(eu,o)&&!bloqueado&&(agora-(o.ts||0))<25000;
   });
   cands.sort(function(a,b){return (a.entrouEm||a.ts||0)-(b.entrouEm||b.ts||0)});
   return cands[0]||null;
 }
 function salaIdDe(eu,outro){var ids=[eu.uid,outro.uid].sort();return ids.join('_')+'_'+Math.max(eu.entrouEm||eu.ts||0,outro.entrouEm||outro.ts||0)}
+/* texto honesto da tela de espera: so diz pareando quando achou par */
+function textoEspera(eu,lista,agora){
+  agora=agora||Date.now();
+  var frescos=(lista||[]).filter(function(o){return o.uid!==eu.uid&&(agora-(o.ts||0))<25000});
+  var comp=frescos.filter(function(o){return compativel(eu,o)});
+  if(comp.length)return{texto:'Achou uma pessoa compatível! Conectando…',naFila:frescos.length,compativeis:comp.length,mostrarVerTodos:false};
+  if(!frescos.length)return{texto:'Ainda não tem ninguém na fila. Fique nesta tela: assim que alguém compatível entrar, a chamada começa sozinha.',naFila:0,compativeis:0,mostrarVerTodos:false};
+  var escolha=(eu.quer==='mulheres'?'mulheres':eu.quer==='homens'?'homens':'ambos')+' • '+(eu.querPais==='brasil'?'Brasil':eu.querPais==='outros'?'outros países':'todos os países');
+  return{texto:'Tem '+frescos.length+' pessoa(s) na fila, mas ninguém compatível com a sua escolha ('+escolha+') agora. Esperando alguém compatível entrar…',naFila:frescos.length,compativeis:0,mostrarVerTodos:!(eu.quer==='ambos'&&(!eu.querPais||eu.querPais==='todos'))};
+}
 /* ---------- moderação (funções puras, testáveis) ---------- */
 function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function formatarDataHora(ts){
@@ -674,7 +687,7 @@ window.TVOME_TEST={compativel:compativel,escolherPar:escolherPar,salaIdDe:salaId
   rotuloQuer:rotuloQuer,tempoOnlineTexto:tempoOnlineTexto,montarOnline:montarOnline,
   resumoOnline:resumoOnline,listaCadastrados:listaCadastrados,
   podeChamarAdmin:podeChamarAdmin,avaliarConviteAdmin:avaliarConviteAdmin,estadoAposConviteAdmin:estadoAposConviteAdmin,
-  grupoPais:grupoPais,querPaisOk:querPaisOk,sugerirPais:sugerirPais,rotuloPais:rotuloPais,rotuloQuerPais:rotuloQuerPais};
+  textoEspera:textoEspera,grupoPais:grupoPais,querPaisOk:querPaisOk,sugerirPais:sugerirPais,rotuloPais:rotuloPais,rotuloQuerPais:rotuloQuerPais};
 
 /* ---------- estado ---------- */
 var auth=null,db=null,usuario=null,perfil=null;
@@ -683,7 +696,8 @@ var querPaisEscolhido=localStorage.getItem('tvome_querPais')||'todos';
 if(['brasil','outros','todos'].indexOf(querPaisEscolhido)<0)querPaisEscolhido='todos';
 var sexoEscolhido='';
 var paisEscolhido='',paisExistenteEscolhido='',paisPerguntaAdiada=false;
-var naFila=false,filaRef=null,batimento=null,ouvindoFila=null;
+var naFila=false,filaRef=null,batimento=null,ouvindoFila=null,ouvindoPresencaEspera=null,onlineAgora=0,naFilaAgora=0;
+var timerConexao=null;
 var pc=null,streamLocal=null,salaRef=null,salaId=null,outroUid=null,outroNome='',souIniciador=false;
 var confirmacaoSms=null,verificador=null;
 var modoAdmin=/[?&]admin=1(?:&|$)/.test(location.search);
@@ -1006,7 +1020,8 @@ function entrarNaFila(){
   if(!configAtual.chamadas){mostrar('telaInicio');erro('erroInicio','As chamadas estão desligadas no momento. Volte daqui a pouco.');return}
   iniciarPresenca();atualizarPresenca('fila');
   mostrar('telaEspera');
-  meuEntrouEm=Date.now();ignorados={};
+  meuEntrouEm=Date.now();
+  Object.keys(ignorados).forEach(function(k){if(typeof ignorados[k]==='number'&&ignorados[k]<=Date.now())delete ignorados[k]});
   naFila=true;
   filaRef=db.ref('tvome/fila/'+usuario.uid);
   filaRef.onDisconnect().remove();
@@ -1018,10 +1033,11 @@ function entrarNaFila(){
     if(!naFila)return;
     var todos=snap.val()||{};
     var lista=Object.keys(todos).map(function(k){var o=todos[k];o.uid=k;return o});
-    var online=lista.filter(function(o){return Date.now()-(o.ts||0)<25000}).length;
-    $('esperaInfo').textContent=online<=1
-      ?'Ainda não tem ninguém compatível online. Fique nesta tela: assim que alguém entrar, a chamada começa sozinha.'
-      :'Tem '+(online-1)+' pessoa(s) na fila. Pareando você…';
+    var info=textoEspera(euNaFila(),lista,Date.now());
+    naFilaAgora=info.naFila+1;
+    $('esperaInfo').textContent=info.texto;
+    $('btnVerTodos').classList.toggle('oculto',!info.mostrarVerTodos);
+    atualizarContagemEspera();
     db.ref('tvome/bloqueios/'+usuario.uid).once('value').then(function(bs){
       if(!naFila||pareando)return;
       var bloqueados=bs.val()||{};
@@ -1037,11 +1053,29 @@ function entrarNaFila(){
     });
   };
   filaGeral.on('value',ouvindoFila);
+  ouvindoPresencaEspera=function(snap){
+    var todos=snap.val()||{},agora=Date.now();
+    onlineAgora=Object.keys(todos).filter(function(k){return agora-((todos[k]||{}).ts||0)<40000}).length;
+    atualizarContagemEspera();
+  };
+  db.ref('tvome/presenca').on('value',ouvindoPresencaEspera);
 }
+function atualizarContagemEspera(){
+  var el=$('esperaContagem');if(!el)return;
+  el.textContent='🟢 '+(onlineAgora||1)+' online agora • ⏳ '+(naFilaAgora||1)+' na fila (com você)';
+}
+$('btnVerTodos').onclick=function(){
+  querEscolhido='ambos';querPaisEscolhido='todos';
+  try{localStorage.setItem('tvome_quer','ambos');localStorage.setItem('tvome_querPais','todos')}catch(e){}
+  marcarOpcoes($('opQuer'),'ambos');marcarOpcoes($('opQuerPais'),'todos');
+  sairDaFila();entrarNaFila();
+};
 function sairDaFila(){
   naFila=false;clearInterval(batimento);
   if(db&&ouvindoFila)db.ref('tvome/fila').off('value',ouvindoFila);
   ouvindoFila=null;
+  if(db&&ouvindoPresencaEspera)db.ref('tvome/presenca').off('value',ouvindoPresencaEspera);
+  ouvindoPresencaEspera=null;
   if(filaRef){filaRef.onDisconnect().cancel();filaRef.remove();filaRef=null}
 }
 $('btnCancelarEspera').onclick=function(){pareando=false;clearTimeout(esperaSalaTimer);sairDaFila();atualizarPresenca('entrou');mostrar('telaInicio')};
@@ -1049,14 +1083,16 @@ $('btnCancelarEspera').onclick=function(){pareando=false;clearTimeout(esperaSala
 function tentarParear(par){
   if(pareando||salaRef||!naFila||conviteRecebido)return;
   pareando=true;
+  $('esperaInfo').textContent='Achou uma pessoa compatível! Conectando…';
+  $('btnVerTodos').classList.add('oculto');
   sairDaFila(); // sai da fila ja: ninguem mais pareia comigo no meio
   // quem tem o uid menor cria a sala (evita os dois criarem); sala unica por entrada na fila
   var ids=[usuario.uid,par.uid].sort();
   salaId=salaIdDe(euNaFila(),par);
   clearTimeout(esperaSalaTimer);
   esperaSalaTimer=setTimeout(function(){
-    if(pareando&&!salaRef){pareando=false;entrarNaFila()}
-  },15000);
+    if(pareando&&!salaRef){pareando=false;ignorados[par.uid]=Date.now()+20000;entrarNaFila()}
+  },10000);
   souIniciador=ids[0]===usuario.uid;
   outroUid=par.uid;outroNome=par.nome||'Pessoa';
   var ref=db.ref('tvome/salas/'+salaId);
@@ -1076,7 +1112,7 @@ function tentarParear(par){
         if(sala&&!sala.encerrada&&sala.a===ids[0]&&sala.b===ids[1]){clearInterval(espera);abrirChamada(ref)}
       });
     },700);
-    setTimeout(function(){clearInterval(espera)},16000);
+    setTimeout(function(){clearInterval(espera)},11000);
   }
 }
 
@@ -1107,6 +1143,15 @@ function abrirChamada(ref){
   pareando=false;clearTimeout(esperaSalaTimer);
   sairDaFila();
   salaRef=ref;ouvintesSala=[];icePendentes=[];remotoStream=null;
+  clearTimeout(timerConexao);
+  timerConexao=setTimeout(function(){
+    if(!salaRef||!pc)return;
+    if(pc.connectionState==='connected'||(remotoStream&&remotoStream.getTracks().length))return;
+    var ctx=contextoChamada,contra=outroUid;
+    encerrarChamada(true);
+    if(ctx==='normal'&&configAtual.chamadas){if(contra)ignorados[contra]=Date.now()+20000;entrarNaFila()}
+    else voltarAposChamada(ctx,'A conexão não completou. Tente de novo.');
+  },25000);
   atualizarPresenca('chamada');
   ultimaOfertaSdp='';ultimaRespostaSdp='';reinicioIceTentado=false;
   salaRef.child('encerrada').onDisconnect().set(true); // fechou a aba, o outro fica sabendo
@@ -1204,7 +1249,7 @@ $('chatForm').addEventListener('submit',function(e){
   salaRef.child('chat').push({de:meuUid(),nome:meuNome(),texto:texto,ts:Date.now()});
 });
 function encerrarChamada(avisarOutro){
-  pareando=false;clearTimeout(esperaSalaTimer);
+  pareando=false;clearTimeout(esperaSalaTimer);clearTimeout(timerConexao);
   if(salaRef){
     salaRef.child('encerrada').onDisconnect().cancel();
     if(avisarOutro)salaRef.child('encerrada').set(true).catch(function(){});
@@ -1806,6 +1851,18 @@ function aoFecharAba(){
   if(salaRef)salaRef.child('encerrada').set(true);
 }
 window.addEventListener('beforeunload',aoFecharAba);
+/* versao nova publicada: aparelho com cache antigo se atualiza sozinho */
+(function verificarVersaoNova(){
+  if(location.protocol.indexOf('http')!==0)return;
+  fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(html){
+    var m=html.match(/TVOME-VERSAO:([0-9a-z-]+)/);
+    if(!m||m[1]===TVOME_VERSAO)return;
+    var chave='tvome_recarregou_'+m[1];
+    try{if(sessionStorage.getItem(chave))return;sessionStorage.setItem(chave,'1')}catch(e){}
+    if(salaRef||pareando)return; // nao corta chamada; pega na proxima abertura
+    location.reload();
+  }).catch(function(){});
+})();
 window.addEventListener('pagehide',aoFecharAba);
 </script>
 </body>
