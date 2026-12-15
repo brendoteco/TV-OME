@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- TVOME-VERSAO:2026-12-15k-codigo-privado -->
+<!-- TVOME-VERSAO:2026-12-15l-proximo-outra-pessoa -->
 <html lang="pt-BR">
 <head>
 <script>/*GUARDIAO-V2-SILENCIOSO sistema=tvome*/
@@ -494,7 +494,7 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" defer></script>
 <script>
 'use strict';
-var TVOME_VERSAO='2026-12-15k-codigo-privado';
+var TVOME_VERSAO='2026-12-15l-proximo-outra-pessoa';
 var FB_CONFIG={"apiKey":"AIzaSyC_IGcU_KXXOQcLo4neNIiYB6BwkswbTy8","authDomain":"pizza-perfect-de5ba.firebaseapp.com","databaseURL":"https://pizza-perfect-de5ba-default-rtdb.firebaseio.com","projectId":"pizza-perfect-de5ba","storageBucket":"pizza-perfect-de5ba.firebasestorage.app","messagingSenderId":"425185317336","appId":"1:425185317336:web:824bfe590b73624b7022ad"};
 var MOTIVOS=['Gestos obscenos','Nudez','Menor de idade','Assédio','Outro'];
 var $=function(id){return document.getElementById(id)};
@@ -540,10 +540,12 @@ function escolherPar(eu,lista,bloqueados,agora){
 }
 function salaIdDe(eu,outro){var ids=[eu.uid,outro.uid].sort();return ids.join('_')+'_'+Math.max(eu.entrouEm||eu.ts||0,outro.entrouEm||outro.ts||0)}
 /* texto honesto da tela de espera: so diz pareando quando achou par */
-function textoEspera(eu,lista,agora){
-  agora=agora||Date.now();
+function textoEspera(eu,lista,agora,ignorados){
+  agora=agora||Date.now();ignorados=ignorados||{};
   var frescos=(lista||[]).filter(function(o){return o.uid!==eu.uid&&(agora-(o.ts||0))<25000});
-  var comp=frescos.filter(function(o){return compativel(eu,o)});
+  var comp=frescos.filter(function(o){var ig=ignorados[o.uid];return compativel(eu,o)&&!(ig===true||(typeof ig==='number'&&ig>agora))});
+  if(!comp.length&&frescos.some(function(o){var ig=ignorados[o.uid];return compativel(eu,o)&&(ig===true||(typeof ig==='number'&&ig>agora))}))
+    return{texto:'Procurando outra pessoa… Fique nesta tela: assim que alguém novo entrar, a chamada começa sozinha.',naFila:frescos.length,compativeis:0,mostrarVerTodos:false};
   if(comp.length)return{texto:'Achou uma pessoa compatível! Conectando…',naFila:frescos.length,compativeis:comp.length,mostrarVerTodos:false};
   if(!frescos.length)return{texto:'Ainda não tem ninguém na fila. Fique nesta tela: assim que alguém compatível entrar, a chamada começa sozinha.',naFila:0,compativeis:0,mostrarVerTodos:false};
   var escolha=(eu.quer==='mulheres'?'mulheres':eu.quer==='homens'?'homens':'ambos')+' • '+(eu.querPais==='brasil'?'Brasil':eu.querPais==='outros'?'outros países':'todos os países');
@@ -1107,7 +1109,7 @@ function entrarNaFila(){
     if(!naFila)return;
     var todos=snap.val()||{};
     var lista=Object.keys(todos).map(function(k){var o=todos[k];o.uid=k;return o});
-    var info=textoEspera(euNaFila(),lista,Date.now());
+    var info=textoEspera(euNaFila(),lista,Date.now(),ignorados);
     naFilaAgora=info.naFila+1;
     $('esperaInfo').textContent=info.texto;
     $('btnVerTodos').classList.toggle('oculto',!info.mostrarVerTodos);
@@ -1115,7 +1117,7 @@ function entrarNaFila(){
     db.ref('tvome/bloqueios/'+usuario.uid).once('value').then(function(bs){
       if(!naFila||pareando)return;
       var bloqueados=bs.val()||{};
-      Object.keys(ignorados).forEach(function(k){bloqueados[k]=true});
+      Object.keys(ignorados).forEach(function(k){if(ignorados[k]===true||ignorados[k]>Date.now())bloqueados[k]=true});
       var par=escolherPar(euNaFila(),lista,bloqueados,Date.now());
       if(!par)return;
       // bloqueio vale dos dois lados: se ela me bloqueou, nao pareia
@@ -1275,7 +1277,9 @@ function abrirChamada(ref){
   };
   ouvirSala(salaRef.child(outroIce),'child_added',function(s){aplicarIce(s.val())});
   ouvirSala(salaRef.child('encerrada'),'value',function(s){
-    if(s.val()===true&&salaRef){var ctx=contextoChamada;encerrarChamada(false);voltarAposChamada(ctx,'A outra pessoa saiu da chamada.')}
+    if(s.val()===true&&salaRef){var ctx=contextoChamada,contra=outroUid;encerrarChamada(false);
+      if(ctx==='normal'&&configAtual.chamadas){if(contra)ignorados[contra]=Date.now()+60000;entrarNaFila()}
+      else voltarAposChamada(ctx,'A outra pessoa saiu da chamada.')}
   });
   ouvirSala(salaRef.child('chat'),'child_added',function(s){
     var m=s.val();if(m)bolhaChat(m);
@@ -1372,9 +1376,10 @@ function mostrarDicaArraste(){
 function passarPessoa(){
   try{localStorage.setItem('tvome_arraste_visto','1')}catch(e){}
   moverVideo(0,false);
-  var ctx=contextoChamada;
+  var ctx=contextoChamada,contra=outroUid;
   encerrarChamada(true);
   if(ctx!=='normal'){voltarAposChamada(ctx,ctx==='codigo'?'Chamada fixa encerrada. Para falar de novo, cole o mesmo código.':'');return}
+  if(contra)ignorados[contra]=Date.now()+60000; // proximo procura OUTRA pessoa, nao cai na mesma de novo
   entrarNaFila();
 }
 (function(){
