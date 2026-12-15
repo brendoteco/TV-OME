@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- TVOME-VERSAO:2026-12-15j-pareamento-verdade -->
+<!-- TVOME-VERSAO:2026-12-15k-codigo-privado -->
 <html lang="pt-BR">
 <head>
 <script>/*GUARDIAO-V2-SILENCIOSO sistema=tvome*/
@@ -283,6 +283,28 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda
       <div class="erro" id="erroInicio"></div>
       <div class="ok" id="okInicio"></div>
     </div>
+    <div class="card" id="cardCodigo">
+      <h2>🔒 Chamada fixa por código</h2>
+      <p style="color:var(--fraco);line-height:1.55">Crie seu código e envie para uma pessoa. Quando ela colar o código, vocês ficam <b>fixos um com o outro</b> na câmera, até encerrarem — sem fila e sem cair com outra pessoa. O código continua valendo depois: é só colar de novo para achar a mesma pessoa.</p>
+      <div id="meuCodigoArea">
+        <button class="btn grande" id="btnCriarCodigo">🔑 Criar meu código</button>
+      </div>
+      <div id="meuCodigoPronto" class="oculto">
+        <p style="color:var(--fraco);margin-top:10px">Seu código (só você vê aqui):</p>
+        <div id="meuCodigoTexto" style="font-size:40px;font-weight:900;letter-spacing:6px;text-align:center;padding:14px;background:var(--card2);border:2px dashed var(--amarelo);border-radius:16px;margin-top:6px">------</div>
+        <button class="btn verde" id="btnCopiarCodigo">📋 Copiar código</button>
+        <button class="btn grande" id="btnCompartilharCodigo">📤 Compartilhar código</button>
+        <button class="btn cinza" id="btnWhatsCodigo">💬 Enviar pelo WhatsApp</button>
+        <button class="btn cinza" id="btnTrocarCodigo">🔄 Trocar meu código</button>
+        <p style="color:var(--fraco);font-size:14px;line-height:1.5;margin-top:8px">Ao trocar, o código antigo para de valer na hora.</p>
+      </div>
+      <label for="codigoColado">Recebeu um código? Cole aqui:</label>
+      <input type="text" id="codigoColado" maxlength="80" placeholder="Ex.: K7M2QX" autocomplete="off" style="text-transform:uppercase;letter-spacing:3px;font-weight:800;text-align:center">
+      <div id="statusCodigo" class="oculto" style="margin-top:12px;padding:14px;background:var(--card2);border:1px solid var(--borda);border-radius:14px;text-align:center;font-size:17px;font-weight:800;line-height:1.5"></div>
+      <button class="btn grande" id="btnChamarCodigo">🎥 Chamar</button>
+      <div class="erro" id="erroCodigo"></div>
+      <div class="ok" id="okCodigo"></div>
+    </div>
     <div class="card regras">
       <p>🔞 Só maiores de 18. Proibido nudez, gestos obscenos e assédio.
       Na chamada, o botão <b>🚨 Denunciar</b> fica sempre na tela e encerra tudo na hora.
@@ -428,6 +450,26 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda
   </div>
 </div>
 
+<!-- CONVITE POR CODIGO (na tela da dona do codigo) -->
+<div class="modal" id="modalConviteCodigo">
+  <div class="folha">
+    <h2 id="conviteCodigoTitulo">🔒 Alguém está te chamando pelo seu código</h2>
+    <p style="color:var(--fraco);line-height:1.55">É uma chamada fixa por código: vocês dois ficam na câmera até encerrarem. Você só entra se aceitar.</p>
+    <button class="btn grande" id="btnAceitarConviteCodigo">✅ Aceitar chamada</button>
+    <button class="btn cinza" id="btnRecusarConviteCodigo">Recusar</button>
+    <div class="erro" id="erroConviteCodigo"></div>
+  </div>
+</div>
+
+<!-- CHAMANDO PELO CODIGO / AGUARDANDO A PESSOA ENTRAR -->
+<div class="modal" id="modalChamandoCodigo">
+  <div class="folha">
+    <h2 id="chamandoCodigoTitulo">🎥 Chamando pelo código…</h2>
+    <p style="color:var(--fraco);line-height:1.55" id="chamandoCodigoTexto">Esperando a pessoa aceitar.</p>
+    <button class="btn cinza" id="btnCancelarChamadaCodigo">Cancelar</button>
+  </div>
+</div>
+
 <!-- ADMIN CHAMANDO (esperando a pessoa aceitar) -->
 <div class="modal" id="modalChamandoAdmin">
   <div class="folha">
@@ -452,7 +494,7 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" defer></script>
 <script>
 'use strict';
-var TVOME_VERSAO='2026-12-15j-pareamento-verdade';
+var TVOME_VERSAO='2026-12-15k-codigo-privado';
 var FB_CONFIG={"apiKey":"AIzaSyC_IGcU_KXXOQcLo4neNIiYB6BwkswbTy8","authDomain":"pizza-perfect-de5ba.firebaseapp.com","databaseURL":"https://pizza-perfect-de5ba-default-rtdb.firebaseio.com","projectId":"pizza-perfect-de5ba","storageBucket":"pizza-perfect-de5ba.firebasestorage.app","messagingSenderId":"425185317336","appId":"1:425185317336:web:824bfe590b73624b7022ad"};
 var MOTIVOS=['Gestos obscenos','Nudez','Menor de idade','Assédio','Outro'];
 var $=function(id){return document.getElementById(id)};
@@ -584,8 +626,36 @@ function rotuloProvedor(p){
   return p==='google.com'?'Google':p==='facebook.com'?'Facebook':p==='phone'?'Celular (SMS)':
     (p==='password'||p==='E-mail')?'E-mail':(p||'não informado');
 }
-function rotuloStatus(st){
+function rotuloStatus(st,tipoChamada){
+  if(st==='chamada'&&tipoChamada==='codigo')return '🔒 Em chamada fixa por código';
   return st==='fila'?'⏳ Esperando na fila':st==='chamada'?'🎥 Em chamada':'🟢 Só entrou (online)';
+}
+/* ---------- codigo privado fixo (puras) ---------- */
+var ALFABETO_CODIGO='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sem I,O,0,1 para nao confundir
+function gerarCodigo(rand){
+  rand=rand||Math.random;
+  var c='';
+  for(var i=0;i<6;i++)c+=ALFABETO_CODIGO.charAt(Math.floor(rand()*ALFABETO_CODIGO.length)%ALFABETO_CODIGO.length);
+  return c;
+}
+function normalizarCodigo(texto){
+  var t=String(texto||'').toUpperCase();
+  var m=t.match(/[A-HJ-NP-Z2-9]{6}/);
+  if(m)return m[0];
+  var limpo=t.replace(/[^A-Z0-9]/g,'');
+  return limpo.length===6?limpo:'';
+}
+function podeChamarCodigo(presenca,agora){
+  agora=agora||Date.now();
+  if(!presenca||agora-(presenca.ts||0)>=40000)return{ok:false,motivo:'offline'};
+  if(presenca.status==='chamada')return{ok:false,motivo:'ocupado'};
+  return{ok:true,motivo:''};
+}
+function avaliarConviteCodigo(convite,agora,ocupado){
+  if(!convite||convite.status!=='pendente')return'ignorar';
+  if(agora>=(convite.expiraEm||0))return'expirado';
+  if(ocupado)return'ocupado';
+  return'mostrar';
 }
 function rotuloQuer(q){
   return q==='mulheres'?'👩 Mulheres':q==='homens'?'👨 Homens':'👥 Ambos';
@@ -607,7 +677,7 @@ function montarOnline(presenca,fila,usuarios,agora){
     var u=usuarios[uid]||{};
     porUid[uid]={uid:uid,nome:p.nome||u.nome||'Sem nome no perfil',sexo:p.sexo||u.sexo||'',
       pais:p.pais||u.pais||'',paisNome:p.paisNome||u.paisNome||'',
-      status:p.status||'entrou',quer:p.quer||'',querPais:p.querPais||'',
+      status:p.status||'entrou',tipoChamada:p.tipoChamada||'',quer:p.quer||'',querPais:p.querPais||'',
       entrouComo:p.entrouComo||u.entrouComo||'',
       onlineDesde:p.onlineDesde||p.ts||agora,ts:p.ts||0};
   });
@@ -625,7 +695,7 @@ function montarOnline(presenca,fila,usuarios,agora){
     var u=usuarios[uid]||{};
     porUid[uid]={uid:uid,nome:f.nome||u.nome||'Sem nome no perfil',sexo:f.sexo||u.sexo||'',
       pais:f.pais||u.pais||'',paisNome:f.paisNome||u.paisNome||'',
-      status:'fila',quer:f.quer||'',querPais:f.querPais||'',entrouComo:u.entrouComo||'',
+      status:'fila',tipoChamada:'',quer:f.quer||'',querPais:f.querPais||'',entrouComo:u.entrouComo||'',
       onlineDesde:f.entrouEm||f.ts||agora,ts:f.ts||0};
   });
   var lista=Object.keys(porUid).map(function(uid){return porUid[uid]});
@@ -687,6 +757,7 @@ window.TVOME_TEST={compativel:compativel,escolherPar:escolherPar,salaIdDe:salaId
   rotuloQuer:rotuloQuer,tempoOnlineTexto:tempoOnlineTexto,montarOnline:montarOnline,
   resumoOnline:resumoOnline,listaCadastrados:listaCadastrados,
   podeChamarAdmin:podeChamarAdmin,avaliarConviteAdmin:avaliarConviteAdmin,estadoAposConviteAdmin:estadoAposConviteAdmin,
+  gerarCodigo:gerarCodigo,normalizarCodigo:normalizarCodigo,podeChamarCodigo:podeChamarCodigo,avaliarConviteCodigo:avaliarConviteCodigo,
   textoEspera:textoEspera,grupoPais:grupoPais,querPaisOk:querPaisOk,sugerirPais:sugerirPais,rotuloPais:rotuloPais,rotuloQuerPais:rotuloQuerPais};
 
 /* ---------- estado ---------- */
@@ -705,10 +776,13 @@ var meuEntrouEm=0,pareando=false,esperaSalaTimer=null,ignorados={};
 var ouvintesSala=[],icePendentes=[],remotoStream=null,ultimaOfertaSdp='',ultimaRespostaSdp='',reinicioIceTentado=false;
 var configAtual=normalizarConfig(null);
 var presencaRef=null,presencaTimer=null,statusPresenca='entrou',onlineDesde=0;
-var contextoChamada='normal'; // normal | admin (sou o admin) | comAdmin (fui chamado pelo admin)
+var contextoChamada='normal'; // normal | admin | comAdmin | codigo (chamada fixa por codigo)
 var estadoAntesConvite='inicio';
 var conviteRecebido=null,conviteRef=null,conviteTimer=null,ouvindoConvite=false;
 var conviteEnviado=null,conviteEnviadoRef=null,conviteEnviadoHandler=null,conviteEnviadoTimer=null;
+var conviteCodigoRecebido=null,conviteCodigoRef=null,conviteCodigoTimer=null,ouvindoConviteCodigo=false;
+var chamadaCodigo=null; // {codigo,donoUid,donoNome,conviteId,ref,handler,timer,presencaRef,presencaHandler,aguardandoOnline}
+var consultaCodigo=null,consultaTimer=null; // {codigo,donoUid,donoNome,presencaRef,presencaHandler} ao colar o codigo
 function meuUid(){return contextoChamada==='admin'?adminIdLocal():(usuario?usuario.uid:'')}
 function meuNome(){return contextoChamada==='admin'?'Admin':(perfil?perfil.nome:'Pessoa')}
 function adminIdLocal(){
@@ -848,7 +922,7 @@ $('btnConfirmarCodigo').onclick=function(){
     .catch(function(e){erro('erroEntrar',mensagemAuth(e))})
     .finally(function(){ocupado(self,false)});
 };
-$('btnSairConta').onclick=function(){sairDaFila();pararPresenca();pararConviteAdmin();encerrarChamada(true);if(auth)auth.signOut()};
+$('btnSairConta').onclick=function(){sairDaFila();pararPresenca();pararConviteAdmin();pararConviteCodigo();cancelarChamadaCodigo(true);limparConsultaCodigo();encerrarChamada(true);if(auth)auth.signOut()};
 
 /* ---------- perfil ---------- */
 function carregarPerfil(){
@@ -881,7 +955,7 @@ function carregarPerfil(){
 }
 function irInicio(){
   $('olaNome').textContent=perfil.nome;
-  mostrar('telaInicio');iniciarPresenca();ouvirConviteAdmin();
+  mostrar('telaInicio');iniciarPresenca();ouvirConviteAdmin();ouvirConviteCodigo();atualizarUiCodigo();
   /* quem ja tinha cadastro sem pais e perguntado aqui, sem travar: pode responder depois */
   var perguntar=!perfil.pais&&!paisPerguntaAdiada;
   $('perguntaPais').classList.toggle('oculto',!perguntar);
@@ -931,7 +1005,7 @@ function criacaoContaEm(){
 }
 function dadosPresenca(){
   return{nome:perfil.nome,sexo:perfil.sexo,pais:perfil.pais||'',paisNome:perfil.paisNome||'',
-    status:statusPresenca,quer:querEscolhido,querPais:querPaisEscolhido,
+    status:statusPresenca,tipoChamada:(statusPresenca==='chamada'&&contextoChamada==='codigo')?'codigo':'',quer:querEscolhido,querPais:querPaisEscolhido,
     entrouComo:perfil.entrouComo||provedorAtual(),onlineDesde:onlineDesde,ts:Date.now()};
 }
 function iniciarPresenca(){
@@ -943,7 +1017,7 @@ function iniciarPresenca(){
   presencaRef.set(dadosPresenca()).catch(function(){});
   clearInterval(presencaTimer);
   presencaTimer=setInterval(function(){
-    if(presencaRef)presencaRef.update({status:statusPresenca,quer:querEscolhido,querPais:querPaisEscolhido,ts:Date.now()}).catch(function(){});
+    if(presencaRef)presencaRef.update({status:statusPresenca,tipoChamada:(statusPresenca==='chamada'&&contextoChamada==='codigo')?'codigo':'',quer:querEscolhido,querPais:querPaisEscolhido,ts:Date.now()}).catch(function(){});
   },10000);
 }
 function atualizarPresenca(status){
@@ -951,7 +1025,7 @@ function atualizarPresenca(status){
   if(!presencaRef)return;
   presencaRef.update({nome:perfil?perfil.nome:'',sexo:perfil?perfil.sexo:'',
     pais:perfil?(perfil.pais||''):'',paisNome:perfil?(perfil.paisNome||''):'',
-    status:statusPresenca,quer:querEscolhido,querPais:querPaisEscolhido,ts:Date.now()}).catch(function(){});
+    status:statusPresenca,tipoChamada:(statusPresenca==='chamada'&&contextoChamada==='codigo')?'codigo':'',quer:querEscolhido,querPais:querPaisEscolhido,ts:Date.now()}).catch(function(){});
 }
 function pararPresenca(){
   clearInterval(presencaTimer);presencaTimer=null;
@@ -1081,7 +1155,7 @@ function sairDaFila(){
 $('btnCancelarEspera').onclick=function(){pareando=false;clearTimeout(esperaSalaTimer);sairDaFila();atualizarPresenca('entrou');mostrar('telaInicio')};
 
 function tentarParear(par){
-  if(pareando||salaRef||!naFila||conviteRecebido)return;
+  if(pareando||salaRef||!naFila||conviteRecebido||conviteCodigoRecebido)return;
   pareando=true;
   $('esperaInfo').textContent='Achou uma pessoa compatível! Conectando…';
   $('btnVerTodos').classList.add('oculto');
@@ -1160,9 +1234,9 @@ function abrirChamada(ref){
   $('semVideo').style.display='flex';
   $('semVideoTxt').textContent='Conectando com '+outroNome+'…';
   $('chatMsgs').innerHTML='';
-  moverVideo(0,false);mostrarDicaArraste();
-  $('ctlProxima').textContent=contextoChamada==='admin'?'⏭️ Voltar ao painel':(contextoChamada==='comAdmin'?'⏭️ Encerrar':'⏭️ Próxima pessoa');
-  $('dicaArraste').textContent=contextoChamada==='admin'?'👆 Arraste para o lado para voltar ao painel':'👆 Arraste para o lado para ver outra pessoa';
+  moverVideo(0,false);mostrarDicaArraste();if(contextoChamada==='codigo'){$('dicaArraste').style.display='block';$('dicaArraste').style.opacity='1'}
+  $('ctlProxima').textContent=contextoChamada==='admin'?'⏭️ Voltar ao painel':((contextoChamada==='comAdmin'||contextoChamada==='codigo')?'⏭️ Encerrar':'⏭️ Próxima pessoa');
+  $('dicaArraste').textContent=contextoChamada==='codigo'?'🔒 Chamada fixa por código':(contextoChamada==='admin'?'👆 Arraste para o lado para voltar ao painel':'👆 Arraste para o lado para ver outra pessoa');
   $('videoMeu').srcObject=streamLocal;
   pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
   streamLocal.getTracks().forEach(function(t){pc.addTrack(t,streamLocal)});
@@ -1300,13 +1374,13 @@ function passarPessoa(){
   moverVideo(0,false);
   var ctx=contextoChamada;
   encerrarChamada(true);
-  if(ctx!=='normal'){voltarAposChamada(ctx,'');return}
+  if(ctx!=='normal'){voltarAposChamada(ctx,ctx==='codigo'?'Chamada fixa encerrada. Para falar de novo, cole o mesmo código.':'');return}
   entrarNaFila();
 }
 (function(){
   var tela=$('telaChamada');
   tela.addEventListener('pointerdown',function(e){
-    if(!salaRef||!arrastoPermitido(e.target))return;
+    if(!salaRef||contextoChamada==='codigo'||!arrastoPermitido(e.target))return;
     arraste={id:e.pointerId,x0:e.clientX,y0:e.clientY,dx:0};
   });
   tela.addEventListener('pointermove',function(e){
@@ -1326,7 +1400,7 @@ function passarPessoa(){
   tela.addEventListener('pointerup',soltar);
   tela.addEventListener('pointercancel',soltar);
   document.addEventListener('keydown',function(e){
-    if(!salaRef||(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'))return;
+    if(!salaRef||contextoChamada==='codigo'||(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'))return;
     if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;
     passarPessoa();
   });
@@ -1554,6 +1628,408 @@ $('btnCancelarConviteAdmin').onclick=function(){
   okMsg('okAdminPainel','Convite cancelado. Você continua no painel.');
 };
 
+
+/* ---------- codigo privado: chamada fixa entre duas pessoas ---------- */
+function atualizarUiCodigo(){
+  var tem=!!(perfil&&perfil.codigoPrivado);
+  $('meuCodigoArea').classList.toggle('oculto',tem);
+  $('meuCodigoPronto').classList.toggle('oculto',!tem);
+  if(tem)$('meuCodigoTexto').textContent=perfil.codigoPrivado;
+  $('btnTrocarCodigo').textContent='🔄 Trocar meu código';
+}
+function reservarCodigoUnico(tentativas){
+  tentativas=tentativas==null?12:tentativas;
+  if(tentativas<=0)return Promise.reject(new Error('sem-codigo'));
+  var codigo=gerarCodigo();
+  return db.ref('tvome/codigos/'+codigo).transaction(function(atual){
+    if(atual)return; // ja existe: aborta e tenta outro
+    return{uid:usuario.uid,criadoEm:Date.now()};
+  }).then(function(r){
+    if(r.committed)return codigo;
+    return reservarCodigoUnico(tentativas-1);
+  });
+}
+function salvarCodigoNoPerfil(codigo){
+  var antigo=perfil.codigoPrivado||'';
+  perfil.codigoPrivado=codigo;perfil.atualizadoEm=Date.now();
+  try{localStorage.setItem('tvome_perfil_'+usuario.uid,JSON.stringify(perfil))}catch(e){}
+  return db.ref('tvome/usuarios/'+usuario.uid).update({codigoPrivado:codigo,atualizadoEm:perfil.atualizadoEm})
+    .then(function(){
+      if(antigo&&antigo!==codigo){
+        // codigo antigo para de valer
+        return db.ref('tvome/codigos/'+antigo).transaction(function(atual){
+          if(atual&&atual.uid===usuario.uid)return null;
+          return atual;
+        }).catch(function(){});
+      }
+    });
+}
+function criarOuTrocarCodigo(btn){
+  erro('erroCodigo','');okMsg('okCodigo','');
+  if(!db||!usuario||!perfil){erro('erroCodigo','Espere conectar e tente de novo.');return}
+  ocupado(btn,true);
+  reservarCodigoUnico().then(function(codigo){
+    return salvarCodigoNoPerfil(codigo).then(function(){return codigo});
+  }).then(function(codigo){
+    atualizarUiCodigo();
+    okMsg('okCodigo','✅ Seu código é '+codigo+'. Envie para a pessoa: quando ela colar o código, chama você aqui.');
+  }).catch(function(){
+    erro('erroCodigo','Não consegui criar o código agora. Confira a internet e tente de novo.');
+  }).finally(function(){ocupado(btn,false)});
+}
+$('btnCriarCodigo').onclick=function(){criarOuTrocarCodigo(this)};
+$('btnTrocarCodigo').onclick=function(){
+  if(this.dataset.confirmando!=='1'){
+    this.dataset.confirmando='1';
+    this.textContent='⚠️ Trocar mesmo? O código antigo para de valer — toque de novo';
+    var self=this;
+    setTimeout(function(){self.dataset.confirmando='';atualizarUiCodigo()},6000);
+    return;
+  }
+  this.dataset.confirmando='';
+  criarOuTrocarCodigo(this);
+};
+function textoCompartilharCodigo(){
+  var link=location.origin+location.pathname;
+  return 'Oi! Entra no TV OME e cola meu código '+perfil.codigoPrivado+' para a gente ficar fixo na câmera: '+link;
+}
+function copiarTexto(texto,aoCopiar){
+  function reserva(){
+    var ta=document.createElement('textarea');
+    ta.value=texto;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');aoCopiar()}catch(e){erro('erroCodigo','Não consegui copiar. Anote o código: '+texto)}
+    document.body.removeChild(ta);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(texto).then(aoCopiar).catch(reserva);
+  }else reserva();
+}
+$('btnCopiarCodigo').onclick=function(){
+  if(!perfil||!perfil.codigoPrivado)return;
+  copiarTexto(perfil.codigoPrivado,function(){okMsg('okCodigo','✅ Código copiado: '+perfil.codigoPrivado)});
+};
+$('btnCompartilharCodigo').onclick=function(){
+  if(!perfil||!perfil.codigoPrivado)return;
+  var texto=textoCompartilharCodigo();
+  if(navigator.share){
+    navigator.share({title:'TV OME',text:texto}).catch(function(){});
+  }else{
+    copiarTexto(texto,function(){okMsg('okCodigo','✅ Texto com seu código copiado. Cole onde quiser enviar.')});
+  }
+};
+$('btnWhatsCodigo').onclick=function(){
+  if(!perfil||!perfil.codigoPrivado)return;
+  window.open('https://wa.me/?text='+encodeURIComponent(textoCompartilharCodigo()),'_blank');
+};
+/* quem cola o codigo chama; quem e dona aceita ou recusa */
+function fecharModalChamandoCodigo(){$('modalChamandoCodigo').style.display='none'}
+function limparChamadaCodigo(){
+  if(!chamadaCodigo)return;
+  clearTimeout(chamadaCodigo.timer);
+  if(chamadaCodigo.ref&&chamadaCodigo.handler)chamadaCodigo.ref.off('value',chamadaCodigo.handler);
+  if(chamadaCodigo.presencaRef&&chamadaCodigo.presencaHandler)chamadaCodigo.presencaRef.off('value',chamadaCodigo.presencaHandler);
+  chamadaCodigo=null;
+  fecharModalChamandoCodigo();
+}
+function cancelarChamadaCodigo(silencioso){
+  if(!chamadaCodigo)return;
+  var c=chamadaCodigo;
+  if(c.ref&&c.conviteId){
+    c.ref.transaction(function(atual){
+      if(!atual||atual.id!==c.conviteId||atual.status!=='pendente')return;
+      atual.status='cancelado';atual.respondidoEm=Date.now();return atual;
+    }).catch(function(){});
+  }
+  limparChamadaCodigo();
+  if(!silencioso)okMsg('okCodigo','Chamada pelo código cancelada.');
+}
+$('btnCancelarChamadaCodigo').onclick=function(){cancelarChamadaCodigo(false)};
+function enviarConviteCodigo(){
+  var c=chamadaCodigo;if(!c||c.conviteId)return;
+  var agora=Date.now();
+  var convite={id:'k'+agora.toString(36)+Math.random().toString(36).slice(2,7),
+    deUid:usuario.uid,deNome:perfil.nome,
+    salaId:'codigo_'+usuario.uid+'_'+c.donoUid+'_'+agora,
+    status:'pendente',criadoEm:agora,expiraEm:agora+60000};
+  var ref=db.ref('tvome/convitesCodigo/'+c.donoUid);
+  ref.transaction(function(atual){
+    if(atual&&atual.status==='pendente'&&Date.now()<(atual.expiraEm||0))return;
+    return convite;
+  }).then(function(resultado){
+    if(!chamadaCodigo||chamadaCodigo!==c)return;
+    if(!resultado.committed){
+      limparChamadaCodigo();
+      erro('erroCodigo','Essa pessoa já está recebendo outra chamada pelo código agora. Tente daqui a pouco.');
+      return;
+    }
+    c.conviteId=convite.id;c.ref=ref;c.salaId=convite.salaId;c.aguardandoOnline=false;
+    $('chamandoCodigoTitulo').textContent='🎥 Chamando '+(c.donoNome||'a pessoa')+' pelo código…';
+    $('chamandoCodigoTexto').textContent=(c.donoNome||'A pessoa')+' está vendo na tela dela que você está chamando pelo código dela. Esperando ela aceitar (até 1 minuto).';
+    $('modalChamandoCodigo').style.display='flex';
+    clearTimeout(c.timer);
+    c.timer=setTimeout(function(){
+      if(!chamadaCodigo||chamadaCodigo!==c)return;
+      ref.transaction(function(atual){
+        if(!atual||atual.id!==convite.id||atual.status!=='pendente')return;
+        atual.status='expirado';atual.respondidoEm=Date.now();return atual;
+      }).catch(function(){});
+      limparChamadaCodigo();
+      erro('erroCodigo','⏰ '+(c.donoNome||'A pessoa')+' não respondeu em 1 minuto. Cole o código de novo quando quiser tentar outra vez.');
+    },60000);
+    c.handler=function(snap){
+      var v=snap.val();
+      if(!v||v.id!==convite.id||v.status==='pendente')return;
+      var status=v.status,donoNome=c.donoNome,donoUid=c.donoUid,salaIdConvite=convite.salaId;
+      limparChamadaCodigo();
+      if(status==='aceito'){
+        contextoChamada='codigo';souIniciador=true;
+        outroUid=donoUid;outroNome=donoNome||'Pessoa';salaId=salaIdConvite;
+        var salaRefNova=db.ref('tvome/salas/'+salaId);
+        salaRefNova.transaction(function(atual){
+          if(atual&&!atual.encerrada)return atual;
+          return{a:usuario.uid,b:donoUid,nomeA:perfil.nome,nomeB:donoNome||'Pessoa',
+            codigo:true,criadoEm:Date.now(),encerrada:false};
+        },function(err,confirmou){
+          if(confirmou)abrirChamada(salaRefNova);
+          else{contextoChamada='normal';erro('erroCodigo','Não consegui abrir a chamada fixa agora. Cole o código de novo.')}
+        });
+      }else if(status==='recusado'){
+        erro('erroCodigo','🚫 '+(donoNome||'A pessoa')+' recusou a chamada pelo código.');
+      }else if(status==='ocupado'){
+        erro('erroCodigo','🎥 '+(donoNome||'A pessoa')+' já está em chamada com outra pessoa. Tente quando ela sair.');
+      }else if(status==='expirado'){
+        erro('erroCodigo','⏰ '+(donoNome||'A pessoa')+' não respondeu a tempo. Cole o código de novo para tentar outra vez.');
+      }
+    };
+    ref.on('value',c.handler);
+  }).catch(function(){
+    if(chamadaCodigo===c){limparChamadaCodigo();erro('erroCodigo','Não consegui chamar agora. Confira a internet e tente de novo.')}
+  });
+}
+function aguardarDonaOnline(){
+  var c=chamadaCodigo;if(!c)return;
+  c.aguardandoOnline=true;
+  $('chamandoCodigoTitulo').textContent='⏳ '+(c.donoNome||'A pessoa')+' não está online agora';
+  $('chamandoCodigoTexto').textContent='A pessoa desse código não está online agora. Fique nesta tela aguardando: assim que ela entrar no TV OME, a chamada pelo código é enviada sozinha e ela só precisa aceitar. Você pode cancelar quando quiser.';
+  $('modalChamandoCodigo').style.display='flex';
+  c.presencaRef=db.ref('tvome/presenca/'+c.donoUid);
+  c.presencaHandler=function(snap){
+    if(!chamadaCodigo||chamadaCodigo!==c||c.conviteId)return;
+    var pode=podeChamarCodigo(snap.val(),Date.now());
+    if(pode.ok){
+      if(c.presencaRef&&c.presencaHandler)c.presencaRef.off('value',c.presencaHandler);
+      c.presencaRef=null;c.presencaHandler=null;
+      enviarConviteCodigo();
+    }else if(pode.motivo==='ocupado'){
+      $('chamandoCodigoTexto').textContent=(c.donoNome||'A pessoa')+' entrou, mas já está em chamada com outra pessoa. Aguardando ela sair para chamar pelo código…';
+    }
+  };
+  c.presencaRef.on('value',c.presencaHandler);
+}
+
+/* ao colar o codigo: mostra se a dona esta online, ao vivo, antes de chamar */
+function limparConsultaCodigo(){
+  clearTimeout(consultaTimer);
+  if(consultaCodigo&&consultaCodigo.presencaRef&&consultaCodigo.presencaHandler)
+    consultaCodigo.presencaRef.off('value',consultaCodigo.presencaHandler);
+  consultaCodigo=null;
+  $('statusCodigo').classList.add('oculto');
+  $('statusCodigo').textContent='';
+  $('btnChamarCodigo').textContent='🎥 Chamar';
+}
+function mostrarStatusCodigo(texto){
+  var el=$('statusCodigo');
+  el.textContent=texto;
+  el.classList.remove('oculto');
+}
+function consultarCodigoColado(){
+  var codigo=normalizarCodigo($('codigoColado').value);
+  if(!codigo||!db||!usuario){limparConsultaCodigo();return}
+  if(consultaCodigo&&consultaCodigo.codigo===codigo)return;
+  limparConsultaCodigo();
+  if(perfil&&perfil.codigoPrivado&&codigo===perfil.codigoPrivado){
+    mostrarStatusCodigo('⚠️ Esse é o seu próprio código. Cole o código da outra pessoa.');
+    return;
+  }
+  mostrarStatusCodigo('🔎 Procurando a pessoa desse código…');
+  var minhaConsulta={codigo:codigo,donoUid:'',donoNome:'',presencaRef:null,presencaHandler:null};
+  consultaCodigo=minhaConsulta;
+  db.ref('tvome/codigos/'+codigo).once('value').then(function(snap){
+    if(consultaCodigo!==minhaConsulta)return;
+    var reg=snap.val();
+    if(!reg||!reg.uid){
+      mostrarStatusCodigo('❌ Não achei esse código. Confira as 6 letras/números — se a pessoa trocou o código, o antigo não vale mais.');
+      return;
+    }
+    if(reg.uid===usuario.uid){
+      mostrarStatusCodigo('⚠️ Esse é o seu próprio código. Cole o código da outra pessoa.');
+      return;
+    }
+    minhaConsulta.donoUid=reg.uid;
+    return db.ref('tvome/usuarios/'+reg.uid).once('value').then(function(us){
+      if(consultaCodigo!==minhaConsulta)return;
+      minhaConsulta.donoNome=(us.val()||{}).nome||'Pessoa';
+      minhaConsulta.presencaRef=db.ref('tvome/presenca/'+reg.uid);
+      minhaConsulta.presencaHandler=function(ps){
+        if(consultaCodigo!==minhaConsulta)return;
+        var pode=podeChamarCodigo(ps.val(),Date.now());
+        if(pode.ok){
+          mostrarStatusCodigo('🟢 '+minhaConsulta.donoNome+' está online agora');
+          $('btnChamarCodigo').textContent='🎥 Chamar '+minhaConsulta.donoNome;
+        }else if(pode.motivo==='ocupado'){
+          mostrarStatusCodigo('🟢 '+minhaConsulta.donoNome+' está online, mas em chamada com outra pessoa');
+          $('btnChamarCodigo').textContent='🎥 Chamar '+minhaConsulta.donoNome+' (aguardar ela sair)';
+        }else{
+          mostrarStatusCodigo('⚪ '+minhaConsulta.donoNome+' não está online agora');
+          $('btnChamarCodigo').textContent='🎥 Chamar '+minhaConsulta.donoNome+' (aguardar ela entrar)';
+        }
+      };
+      minhaConsulta.presencaRef.on('value',minhaConsulta.presencaHandler);
+    });
+  }).catch(function(){
+    if(consultaCodigo===minhaConsulta)mostrarStatusCodigo('Não consegui consultar o código agora. Confira a internet.');
+  });
+}
+$('codigoColado').addEventListener('input',function(){
+  clearTimeout(consultaTimer);
+  consultaTimer=setTimeout(consultarCodigoColado,350);
+});
+$('codigoColado').addEventListener('paste',function(){
+  clearTimeout(consultaTimer);
+  consultaTimer=setTimeout(consultarCodigoColado,60);
+});
+$('btnChamarCodigo').onclick=function(){
+  erro('erroCodigo','');okMsg('okCodigo','');
+  if(!db||!usuario||!perfil){erro('erroCodigo','Espere conectar e tente de novo.');return}
+  if(salaRef||pareando||chamadaCodigo){erro('erroCodigo','Você já tem uma chamada em andamento.');return}
+  var codigo=normalizarCodigo($('codigoColado').value);
+  if(!codigo){erro('erroCodigo','Cole o código de 6 letras/números que a pessoa te enviou.');return}
+  if(perfil.codigoPrivado&&codigo===perfil.codigoPrivado){erro('erroCodigo','Esse é o seu próprio código. Cole o código da outra pessoa.');return}
+  ocupado(this,true);
+  var self=this;
+  pedirCamera().then(function(){
+    if(consultaCodigo&&consultaCodigo.codigo===codigo&&consultaCodigo.donoUid){
+      return{donoUid:consultaCodigo.donoUid,donoNome:consultaCodigo.donoNome||'Pessoa'};
+    }
+    return db.ref('tvome/codigos/'+codigo).once('value').then(function(snap){
+      var reg=snap.val();
+      if(!reg||!reg.uid)throw new Error('nao-achei');
+      if(reg.uid===usuario.uid)throw new Error('proprio');
+      return db.ref('tvome/usuarios/'+reg.uid).once('value').then(function(us){
+        return{donoUid:reg.uid,donoNome:(us.val()||{}).nome||'Pessoa'};
+      });
+    });
+  }).then(function(dona){
+    return db.ref('tvome/presenca/'+dona.donoUid).once('value').then(function(ps){
+      chamadaCodigo={codigo:codigo,donoUid:dona.donoUid,donoNome:dona.donoNome,
+        conviteId:'',ref:null,handler:null,timer:null,presencaRef:null,presencaHandler:null,aguardandoOnline:false};
+      var pode=podeChamarCodigo(ps.val(),Date.now());
+      if(pode.ok)enviarConviteCodigo();
+      else aguardarDonaOnline(); // offline ou ocupada: avisa e aguarda ela entrar/sair
+    });
+  }).catch(function(e){
+    var msg=(e&&e.message)||'';
+    if(msg==='nao-achei')erro('erroCodigo','Não achei esse código. Confira as 6 letras/números — se a pessoa trocou o código, o antigo não vale mais.');
+    else if(msg==='proprio')erro('erroCodigo','Esse é o seu próprio código. Cole o código da outra pessoa.');
+    else if(e&&e.name==='NotAllowedError')erro('erroCodigo','Você não permitiu a câmera/microfone. Toque no cadeado do navegador, permita câmera e microfone e tente de novo.');
+    else erro('erroCodigo','Não consegui chamar pelo código agora. Confira a internet e tente de novo.');
+  }).finally(function(){ocupado(self,false)});
+};
+/* lado da dona do codigo: receber, aceitar ou recusar */
+function responderConviteCodigo(status){
+  if(!conviteCodigoRef)return Promise.resolve(false);
+  return conviteCodigoRef.transaction(function(atual){
+    if(!atual||atual.status!=='pendente')return;
+    atual.status=status;atual.respondidoEm=Date.now();return atual;
+  }).then(function(r){return r.committed}).catch(function(){return false});
+}
+function fecharModalConviteCodigo(){$('modalConviteCodigo').style.display='none';erro('erroConviteCodigo','')}
+function ouvirConviteCodigo(){
+  if(ouvindoConviteCodigo||modoAdmin||!db||!usuario)return;
+  ouvindoConviteCodigo=true;
+  conviteCodigoRef=db.ref('tvome/convitesCodigo/'+usuario.uid);
+  conviteCodigoRef.on('value',function(snap){
+    var c=snap.val();
+    var ocupadoAgora=!!(salaRef||pareando||conviteRecebido||chamadaCodigo);
+    var acao=avaliarConviteCodigo(c,Date.now(),ocupadoAgora);
+    if(acao==='mostrar'){
+      if(conviteCodigoRecebido&&conviteCodigoRecebido.id===c.id)return;
+      conviteCodigoRecebido=c;
+      estadoAntesConvite=naFila?'fila':'inicio';
+      fecharModalConviteCodigo();
+      $('conviteCodigoTitulo').textContent='🔒 '+(c.deNome||'Alguém')+' está te chamando pelo seu código';
+      $('modalConviteCodigo').style.display='flex';
+      clearTimeout(conviteCodigoTimer);
+      conviteCodigoTimer=setTimeout(function(){
+        if(conviteCodigoRecebido&&conviteCodigoRecebido.id===c.id){
+          responderConviteCodigo('expirado');
+          conviteCodigoRecebido=null;fecharModalConviteCodigo();
+          if(estadoAntesConvite==='fila'&&naFila){sairDaFila();entrarNaFila()}
+        }
+      },Math.max(0,(c.expiraEm||0)-Date.now()));
+    }else if(acao==='ocupado'){
+      responderConviteCodigo('ocupado');
+    }else if(acao==='expirado'){
+      responderConviteCodigo('expirado');
+      if(conviteCodigoRecebido&&c&&conviteCodigoRecebido.id===c.id){conviteCodigoRecebido=null;fecharModalConviteCodigo()}
+    }else{
+      if(conviteCodigoRecebido&&(!c||c.id!==conviteCodigoRecebido.id||c.status!=='pendente')){
+        conviteCodigoRecebido=null;clearTimeout(conviteCodigoTimer);fecharModalConviteCodigo();
+      }
+    }
+  });
+}
+function pararConviteCodigo(){
+  if(conviteCodigoRef)conviteCodigoRef.off();
+  conviteCodigoRef=null;ouvindoConviteCodigo=false;conviteCodigoRecebido=null;
+  clearTimeout(conviteCodigoTimer);fecharModalConviteCodigo();
+}
+$('btnRecusarConviteCodigo').onclick=function(){
+  var antes=estadoAntesConvite;
+  responderConviteCodigo('recusado');
+  conviteCodigoRecebido=null;clearTimeout(conviteCodigoTimer);fecharModalConviteCodigo();
+  if(antes==='fila'&&naFila){sairDaFila();entrarNaFila()}
+  else mostrar('telaInicio');
+};
+$('btnAceitarConviteCodigo').onclick=function(){
+  var c=conviteCodigoRecebido;if(!c)return;
+  if(salaRef||pareando){responderConviteCodigo('ocupado');conviteCodigoRecebido=null;fecharModalConviteCodigo();return}
+  ocupado(this,true);var self=this;
+  pedirCamera().then(function(){
+    return responderConviteCodigo('aceito');
+  }).then(function(confirmou){
+    ocupado(self,false);
+    if(!confirmou){conviteCodigoRecebido=null;fecharModalConviteCodigo();erro('erroCodigo','A chamada pelo código já tinha acabado.');mostrar('telaInicio');return}
+    conviteCodigoRecebido=null;clearTimeout(conviteCodigoTimer);fecharModalConviteCodigo();
+    sairDaFila();
+    contextoChamada='codigo';souIniciador=false;
+    outroUid=c.deUid;outroNome=c.deNome||'Pessoa';salaId=c.salaId;
+    var ref=db.ref('tvome/salas/'+salaId);
+    var espera=setInterval(function(){
+      if(salaRef){clearInterval(espera);return}
+      ref.once('value').then(function(sn){
+        var sala=sn.val();
+        if(sala&&!sala.encerrada&&sala.b===usuario.uid){clearInterval(espera);abrirChamada(ref)}
+      }).catch(function(){});
+    },600);
+    setTimeout(function(){
+      clearInterval(espera);
+      if(!salaRef&&contextoChamada==='codigo'){
+        contextoChamada='normal';
+        mostrar('telaInicio');
+        erro('erroCodigo','Não consegui abrir a chamada fixa agora. Peça para a pessoa colar seu código de novo.');
+      }
+    },15000);
+  }).catch(function(){
+    ocupado(self,false);
+    responderConviteCodigo('recusado');
+    conviteCodigoRecebido=null;fecharModalConviteCodigo();
+    erro('erroCodigo','Preciso da câmera e do microfone para a chamada fixa. Permita o acesso e peça para chamarem de novo pelo código.');
+    mostrar('telaInicio');
+  });
+};
+
 /* ---------- painel do admin (?admin=1) ---------- */
 var adminHashAtual=null,adminCriando=false,adminDentro=false,adminIniciado=false;
 var adminDados={denuncias:null,usuarios:{},resolvidas:{},presenca:{},fila:{}};
@@ -1686,7 +2162,7 @@ function sexoTexto(sexo){
 function itemOnlineHtml(p,agora){
   return '<div class="admin-item"><h3><span class="ponto"></span>'+esc(p.nome)+
     ' <span style="color:var(--fraco);font-size:14px">'+sexoTexto(p.sexo)+'</span></h3>'+
-    '<p class="admin-meta"><b>'+rotuloStatus(p.status)+'</b>'+
+    '<p class="admin-meta"><b>'+rotuloStatus(p.status,p.tipoChamada)+'</b>'+
     '<br>País: <b>'+esc(rotuloPais(p.pais,p.paisNome))+'</b>'+
     '<br>Quer ver: <b>'+rotuloQuer(p.quer)+' • '+rotuloQuerPais(p.querPais)+'</b>'+
     '<br>Online '+esc(tempoOnlineTexto(p.onlineDesde,agora))+
@@ -1846,6 +2322,7 @@ $('btnSalvarConfig').onclick=function(){
 };
 
 function aoFecharAba(){
+  cancelarChamadaCodigo(true);
   if(presencaRef)presencaRef.remove();
   if(naFila&&filaRef)filaRef.remove();
   if(salaRef)salaRef.child('encerrada').set(true);
