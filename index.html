@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- TVOME-VERSAO:2026-12-15a-tv-ome -->
+<!-- TVOME-VERSAO:2026-12-15b-auditoria-dois -->
 <html lang="pt-BR">
 <head>
 <script>/*GUARDIAO-V2-SILENCIOSO sistema=tvome*/
@@ -281,7 +281,7 @@ input[type=email],input[type=password],input[type=text],input[type=tel]{width:10
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" defer></script>
 <script>
 'use strict';
-var TVOME_VERSAO='2026-12-15a-tv-ome';
+var TVOME_VERSAO='2026-12-15b-auditoria-dois';
 var FB_CONFIG={"apiKey":"AIzaSyC_IGcU_KXXOQcLo4neNIiYB6BwkswbTy8","authDomain":"pizza-perfect-de5ba.firebaseapp.com","databaseURL":"https://pizza-perfect-de5ba-default-rtdb.firebaseio.com","projectId":"pizza-perfect-de5ba","storageBucket":"pizza-perfect-de5ba.firebasestorage.app","messagingSenderId":"425185317336","appId":"1:425185317336:web:824bfe590b73624b7022ad"};
 var MOTIVOS=['Gestos obscenos','Nudez','Menor de idade','Assédio','Outro'];
 var $=function(id){return document.getElementById(id)};
@@ -300,10 +300,11 @@ function escolherPar(eu,lista,bloqueados,agora){
   var cands=(lista||[]).filter(function(o){
     return compativel(eu,o)&&!bloqueados[o.uid]&&(agora-(o.ts||0))<25000;
   });
-  cands.sort(function(a,b){return (a.ts||0)-(b.ts||0)});
+  cands.sort(function(a,b){return (a.entrouEm||a.ts||0)-(b.entrouEm||b.ts||0)});
   return cands[0]||null;
 }
-window.TVOME_TEST={compativel:compativel,escolherPar:escolherPar,MOTIVOS:MOTIVOS,versao:TVOME_VERSAO};
+function salaIdDe(eu,outro){var ids=[eu.uid,outro.uid].sort();return ids.join('_')+'_'+Math.max(eu.entrouEm||eu.ts||0,outro.entrouEm||outro.ts||0)}
+window.TVOME_TEST={compativel:compativel,escolherPar:escolherPar,salaIdDe:salaIdDe,MOTIVOS:MOTIVOS,versao:TVOME_VERSAO};
 
 /* ---------- estado ---------- */
 var auth=null,db=null,usuario=null,perfil=null;
@@ -312,6 +313,8 @@ var sexoEscolhido='';
 var naFila=false,filaRef=null,batimento=null,ouvindoFila=null;
 var pc=null,streamLocal=null,salaRef=null,salaId=null,outroUid=null,outroNome='',souIniciador=false;
 var confirmacaoSms=null,verificador=null;
+var meuEntrouEm=0,pareando=false,esperaSalaTimer=null,ignorados={};
+var ouvintesSala=[],icePendentes=[],remotoStream=null,ultimaOfertaSdp='',ultimaRespostaSdp='',reinicioIceTentado=false;
 
 function marcarOpcoes(container,valor){
   container.querySelectorAll('.opcao').forEach(function(b){b.classList.toggle('sel',b.dataset.v===valor)});
@@ -326,6 +329,7 @@ function iniciarFirebase(){
   try{
     if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);
     auth=firebase.auth();db=firebase.database();
+    auth.getRedirectResult().catch(function(e){erro('erroEntrar',mensagemAuth(e))});
     auth.onAuthStateChanged(function(u){
       usuario=u;
       if(!u){perfil=null;mostrar('telaEntrar');return}
@@ -351,16 +355,19 @@ function mensagemAuth(e){
   return 'Não deu certo agora. Tente de novo em instantes.';
 }
 function ocupado(b,sim){if(b)b.disabled=!!sim}
+function authPronto(){if(auth)return true;erro('erroEntrar','Conectando… espere um instante e toque de novo.');return false}
 
 $('btnEmail').onclick=function(){
-  erro('erroEntrar','');ocupado(this,true);
+  erro('erroEntrar','');  if(!authPronto())return;
+ocupado(this,true);
   var self=this;
   auth.signInWithEmailAndPassword($('email').value.trim(),$('senha').value)
     .catch(function(e){erro('erroEntrar',mensagemAuth(e))})
     .finally(function(){ocupado(self,false)});
 };
 $('btnCriar').onclick=function(){
-  erro('erroEntrar','');ocupado(this,true);
+  erro('erroEntrar','');  if(!authPronto())return;
+ocupado(this,true);
   var self=this;
   auth.createUserWithEmailAndPassword($('email').value.trim(),$('senha').value)
     .then(function(){okMsg('okEntrar','Conta criada! Agora monte seu perfil.')})
@@ -368,7 +375,7 @@ $('btnCriar').onclick=function(){
     .finally(function(){ocupado(self,false)});
 };
 function entrarProvedor(provedor,btn){
-  erro('erroEntrar','');ocupado(btn,true);
+  erro('erroEntrar','');if(!authPronto())return;ocupado(btn,true);
   auth.signInWithPopup(provedor)
     .catch(function(e){
       if(e&&(e.code==='auth/popup-blocked')){auth.signInWithRedirect(provedor);return}
@@ -380,7 +387,8 @@ $('btnGoogle').onclick=function(){entrarProvedor(new firebase.auth.GoogleAuthPro
 $('btnFace').onclick=function(){entrarProvedor(new firebase.auth.FacebookAuthProvider(),this)};
 $('btnCelular').onclick=function(){$('areaCelular').classList.toggle('oculto')};
 $('btnEnviarCodigo').onclick=function(){
-  erro('erroEntrar','');ocupado(this,true);
+  erro('erroEntrar','');  if(!authPronto())return;
+ocupado(this,true);
   var self=this;
   var tel=$('telefone').value.replace(/\D/g,'');
   if(tel.length===10||tel.length===11)tel='55'+tel;
@@ -391,6 +399,7 @@ $('btnEnviarCodigo').onclick=function(){
     .finally(function(){ocupado(self,false)});
 };
 $('btnConfirmarCodigo').onclick=function(){
+  if(!authPronto())return;
   if(!confirmacaoSms){erro('erroEntrar','Primeiro toque em "Enviar código por SMS".');return}
   erro('erroEntrar','');ocupado(this,true);
   var self=this;
@@ -398,13 +407,13 @@ $('btnConfirmarCodigo').onclick=function(){
     .catch(function(e){erro('erroEntrar',mensagemAuth(e))})
     .finally(function(){ocupado(self,false)});
 };
-$('btnSairConta').onclick=function(){sairDaFila();encerrarChamada(false);auth.signOut()};
+$('btnSairConta').onclick=function(){sairDaFila();encerrarChamada(true);if(auth)auth.signOut()};
 
 /* ---------- perfil ---------- */
 function carregarPerfil(){
   var cache=null;
   try{cache=JSON.parse(localStorage.getItem('tvome_perfil_'+usuario.uid)||'null')}catch(e){}
-  if(cache&&cache.nome&&cache.sexo){perfil=cache;irInicio()}
+  if(cache&&cache.nome&&cache.sexo&&cache.maior18){perfil=cache;irInicio()}
   db.ref('tvome/usuarios/'+usuario.uid).once('value').then(function(s){
     var p=s.val();
     if(p&&p.nome&&p.sexo&&p.maior18){
@@ -429,18 +438,27 @@ $('btnSalvarPerfil').onclick=function(){
 };
 
 /* ---------- fila e pareamento ---------- */
-function euNaFila(){return{uid:usuario.uid,nome:perfil.nome,sexo:perfil.sexo,quer:querEscolhido,ts:Date.now()}}
+function euNaFila(){return{uid:usuario.uid,nome:perfil.nome,sexo:perfil.sexo,quer:querEscolhido,entrouEm:meuEntrouEm,ts:Date.now()}}
 $('btnEntrarChamada').onclick=function(){
   erro('erroInicio','');okMsg('okInicio','');
   pedirCamera().then(function(){entrarNaFila()})
-    .catch(function(){erro('erroInicio','Preciso da câmera e do microfone para a chamada. Permita o acesso e tente de novo.')});
+    .catch(function(e){
+      var n=(e&&e.name)||'';
+      erro('erroInicio',n==='NotAllowedError'?'Você não permitiu a câmera/microfone. Toque no cadeado do navegador, permita câmera e microfone e tente de novo.'
+        :n==='NotFoundError'?'Não achei câmera ou microfone neste aparelho.'
+        :n==='NotReadableError'?'A câmera está sendo usada por outro aplicativo. Feche o outro app e tente de novo.'
+        :'Preciso da câmera e do microfone para a chamada. Permita o acesso e tente de novo.');
+    });
 };
 function pedirCamera(){
-  if(streamLocal&&streamLocal.active)return Promise.resolve(streamLocal);
+  if(streamLocal&&streamLocal.active&&streamLocal.getVideoTracks().length)return Promise.resolve(streamLocal);
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return Promise.reject(new Error('sem-camera'));
   return navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:true}).then(function(s){streamLocal=s;return s});
 }
 function entrarNaFila(){
+  if(naFila||pareando||salaRef)return;
   mostrar('telaEspera');
+  meuEntrouEm=Date.now();ignorados={};
   naFila=true;
   filaRef=db.ref('tvome/fila/'+usuario.uid);
   filaRef.onDisconnect().remove();
@@ -457,10 +475,17 @@ function entrarNaFila(){
       ?'Ainda não tem ninguém compatível online. Fique nesta tela: assim que alguém entrar, a chamada começa sozinha.'
       :'Tem '+(online-1)+' pessoa(s) na fila. Pareando você…';
     db.ref('tvome/bloqueios/'+usuario.uid).once('value').then(function(bs){
-      if(!naFila)return;
+      if(!naFila||pareando)return;
       var bloqueados=bs.val()||{};
+      Object.keys(ignorados).forEach(function(k){bloqueados[k]=true});
       var par=escolherPar(euNaFila(),lista,bloqueados,Date.now());
-      if(par)tentarParear(par);
+      if(!par)return;
+      // bloqueio vale dos dois lados: se ela me bloqueou, nao pareia
+      db.ref('tvome/bloqueios/'+par.uid+'/'+usuario.uid).once('value').then(function(rev){
+        if(!naFila||pareando)return;
+        if(rev.val()===true){ignorados[par.uid]=true;return}
+        tentarParear(par);
+      }).catch(function(){if(naFila&&!pareando)tentarParear(par)});
     });
   };
   filaGeral.on('value',ouvindoFila);
@@ -471,40 +496,60 @@ function sairDaFila(){
   ouvindoFila=null;
   if(filaRef){filaRef.onDisconnect().cancel();filaRef.remove();filaRef=null}
 }
-$('btnCancelarEspera').onclick=function(){sairDaFila();mostrar('telaInicio')};
+$('btnCancelarEspera').onclick=function(){pareando=false;clearTimeout(esperaSalaTimer);sairDaFila();mostrar('telaInicio')};
 
 function tentarParear(par){
-  // quem tem o uid menor cria a sala (evita os dois criarem)
+  if(pareando||salaRef||!naFila)return;
+  pareando=true;
+  sairDaFila(); // sai da fila ja: ninguem mais pareia comigo no meio
+  // quem tem o uid menor cria a sala (evita os dois criarem); sala unica por entrada na fila
   var ids=[usuario.uid,par.uid].sort();
-  salaId=ids.join('_');
+  salaId=salaIdDe(euNaFila(),par);
+  clearTimeout(esperaSalaTimer);
+  esperaSalaTimer=setTimeout(function(){
+    if(pareando&&!salaRef){pareando=false;entrarNaFila()}
+  },15000);
   souIniciador=ids[0]===usuario.uid;
   outroUid=par.uid;outroNome=par.nome||'Pessoa';
   var ref=db.ref('tvome/salas/'+salaId);
   if(souIniciador){
     ref.transaction(function(atual){
-      if(atual&&!atual.encerrada&&Date.now()-(atual.criadoEm||0)<120000)return; // já existe
+      if(atual&&!atual.encerrada&&atual.a===ids[0]&&atual.b===ids[1])return atual; // ja criada nesta entrada
       return{a:ids[0],b:ids[1],nomeA:usuario.uid===ids[0]?perfil.nome:par.nome,nomeB:usuario.uid===ids[1]?perfil.nome:par.nome,criadoEm:Date.now(),encerrada:false};
     },function(err,confirmou){
-      if(confirmou)abrirChamada(ref);
+      if(pareando&&confirmou)abrirChamada(ref);
     });
   }else{
     // espero a sala aparecer
     var espera=setInterval(function(){
-      if(!naFila){clearInterval(espera);return}
+      if(!pareando||salaRef){clearInterval(espera);return}
       ref.once('value').then(function(s){
         var sala=s.val();
-        if(sala&&!sala.encerrada&&Date.now()-(sala.criadoEm||0)<120000){clearInterval(espera);abrirChamada(ref)}
+        if(sala&&!sala.encerrada&&sala.a===ids[0]&&sala.b===ids[1]){clearInterval(espera);abrirChamada(ref)}
       });
     },700);
-    setTimeout(function(){clearInterval(espera)},15000);
+    setTimeout(function(){clearInterval(espera)},16000);
   }
 }
 
 /* ---------- chamada WebRTC ---------- */
+function ouvirSala(ref,evento,fn){ref.on(evento,fn);ouvintesSala.push([ref,evento,fn])}
+function aplicarIce(c){
+  if(!pc)return;
+  if(pc.currentRemoteDescription)pc.addIceCandidate(new RTCIceCandidate(c)).catch(function(){});
+  else icePendentes.push(c); // candidato antes da descricao remota nao se perde
+}
+function despejarIce(){
+  var lista=icePendentes;icePendentes=[];
+  lista.forEach(function(c){if(pc)pc.addIceCandidate(new RTCIceCandidate(c)).catch(function(){})});
+}
 function abrirChamada(ref){
-  if(!naFila&&salaRef)return;
+  if(salaRef)return;
+  pareando=false;clearTimeout(esperaSalaTimer);
   sairDaFila();
-  salaRef=ref;
+  salaRef=ref;ouvintesSala=[];icePendentes=[];remotoStream=null;
+  ultimaOfertaSdp='';ultimaRespostaSdp='';reinicioIceTentado=false;
+  salaRef.child('encerrada').onDisconnect().set(true); // fechou a aba, o outro fica sabendo
   $('telaChamada').style.display='block';
   $('nomeOutro').textContent=outroNome;
   $('semVideo').style.display='flex';
@@ -514,24 +559,43 @@ function abrirChamada(ref){
   pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
   streamLocal.getTracks().forEach(function(t){pc.addTrack(t,streamLocal)});
   pc.ontrack=function(e){
-    $('videoOutro').srcObject=e.streams[0];
+    if(!remotoStream)remotoStream=new MediaStream();
+    remotoStream.addTrack(e.track);
+    var v=$('videoOutro');
+    if(v.srcObject!==remotoStream)v.srcObject=remotoStream;
+    if(v.play)v.play().catch(function(){});
     $('semVideo').style.display='none';
   };
   var meuIce=souIniciador?'iceA':'iceB', outroIce=souIniciador?'iceB':'iceA';
   pc.onicecandidate=function(e){if(e.candidate)salaRef.child(meuIce).push(e.candidate.toJSON())};
   pc.onconnectionstatechange=function(){
-    if(pc&&(pc.connectionState==='failed'||pc.connectionState==='disconnected')){
+    if(!pc)return;
+    if(pc.connectionState==='connected'){$('semVideo').style.display='none';return}
+    if(pc.connectionState==='disconnected'){
+      $('semVideo').style.display='flex';
+      $('semVideoTxt').textContent='Reconectando com '+outroNome+'…';
+      return;
+    }
+    if(pc.connectionState==='failed'){
+      if(souIniciador&&!reinicioIceTentado&&pc.restartIce){
+        reinicioIceTentado=true;
+        $('semVideo').style.display='flex';
+        $('semVideoTxt').textContent='Reconectando com '+outroNome+'…';
+        pc.restartIce();
+        pc.createOffer({iceRestart:true}).then(function(o){
+          return pc.setLocalDescription(o).then(function(){salaRef.child('oferta').set({type:o.type,sdp:o.sdp})});
+        }).catch(function(){});
+        return;
+      }
       $('semVideo').style.display='flex';
       $('semVideoTxt').textContent='A conexão caiu. Toque em "Próxima pessoa" ou saia.';
     }
   };
-  salaRef.child(outroIce).on('child_added',function(s){
-    pc.addIceCandidate(new RTCIceCandidate(s.val())).catch(function(){});
-  });
-  salaRef.child('encerrada').on('value',function(s){
+  ouvirSala(salaRef.child(outroIce),'child_added',function(s){aplicarIce(s.val())});
+  ouvirSala(salaRef.child('encerrada'),'value',function(s){
     if(s.val()===true&&salaRef){encerrarChamada(false);okMsg('okInicio','A outra pessoa saiu da chamada.');mostrar('telaInicio')}
   });
-  salaRef.child('chat').on('child_added',function(s){
+  ouvirSala(salaRef.child('chat'),'child_added',function(s){
     var m=s.val();if(m)bolhaChat(m);
   });
   if(souIniciador){
@@ -540,15 +604,19 @@ function abrirChamada(ref){
         salaRef.child('oferta').set({type:oferta.type,sdp:oferta.sdp});
       });
     });
-    salaRef.child('resposta').on('value',function(s){
+    ouvirSala(salaRef.child('resposta'),'value',function(s){
       var r=s.val();
-      if(r&&pc&&!pc.currentRemoteDescription)pc.setRemoteDescription(new RTCSessionDescription(r)).catch(function(){});
+      if(!r||!pc||r.sdp===ultimaRespostaSdp)return;
+      ultimaRespostaSdp=r.sdp;
+      pc.setRemoteDescription(new RTCSessionDescription(r)).then(despejarIce).catch(function(){});
     });
   }else{
-    salaRef.child('oferta').on('value',function(s){
+    ouvirSala(salaRef.child('oferta'),'value',function(s){
       var o=s.val();
-      if(!o||!pc||pc.currentRemoteDescription)return;
+      if(!o||!pc||o.sdp===ultimaOfertaSdp)return;
+      ultimaOfertaSdp=o.sdp;
       pc.setRemoteDescription(new RTCSessionDescription(o)).then(function(){
+        despejarIce();
         return pc.createAnswer();
       }).then(function(resp){
         return pc.setLocalDescription(resp).then(function(){
@@ -573,11 +641,16 @@ $('chatForm').addEventListener('submit',function(e){
   salaRef.child('chat').push({de:usuario.uid,nome:perfil.nome,texto:texto,ts:Date.now()});
 });
 function encerrarChamada(avisarOutro){
+  pareando=false;clearTimeout(esperaSalaTimer);
   if(salaRef){
+    salaRef.child('encerrada').onDisconnect().cancel();
     if(avisarOutro)salaRef.child('encerrada').set(true).catch(function(){});
+    ouvintesSala.forEach(function(o){try{o[0].off(o[1],o[2])}catch(e){}});
+    ouvintesSala=[];
     salaRef.off();salaRef=null;
   }
   if(pc){try{pc.close()}catch(e){}pc=null}
+  icePendentes=[];remotoStream=null;
   $('videoOutro').srcObject=null;
   $('telaChamada').style.display='none';
   outroUid=null;salaId=null;
@@ -616,7 +689,12 @@ function denunciar(motivo){
   mostrar('telaInicio');
   okMsg('okInicio','Denúncia registrada e chamada encerrada. Essa pessoa está bloqueada para você. Obrigado por avisar. 🙏');
 }
-window.addEventListener('beforeunload',function(){if(naFila&&filaRef)filaRef.remove()});
+function aoFecharAba(){
+  if(naFila&&filaRef)filaRef.remove();
+  if(salaRef)salaRef.child('encerrada').set(true);
+}
+window.addEventListener('beforeunload',aoFecharAba);
+window.addEventListener('pagehide',aoFecharAba);
 </script>
 </body>
 </html>
