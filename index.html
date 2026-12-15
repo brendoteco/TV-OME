@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- TVOME-VERSAO:2026-12-15c-arrastar-proxima -->
+<!-- TVOME-VERSAO:2026-12-15e-painel-sem-banir -->
 <html lang="pt-BR">
 <head>
 <script>/*GUARDIAO-V2-SILENCIOSO sistema=tvome*/
@@ -137,6 +137,17 @@ input[type=email],input[type=password],input[type=text],input[type=tel]{width:10
 .modal .folha{background:var(--card);width:100%;max-width:520px;margin:0 auto;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
 .modal h2{margin-bottom:6px}
 .motivo{display:block;width:100%;text-align:left;padding:15px;border-radius:13px;border:1px solid var(--borda);background:var(--card2);color:#fff;font-size:16px;font-weight:600;margin-top:9px;cursor:pointer}
+.admin-aviso{background:#451a1a;border:1px solid var(--vermelho);color:#fecaca;border-radius:12px;padding:12px;margin-bottom:12px;font-size:15px;line-height:1.5}
+.admin-item{background:var(--card2);border:1px solid var(--borda);border-radius:14px;padding:14px;margin-top:10px}
+.admin-item.menor{border:2px solid var(--vermelho);background:#3a1420}
+.admin-item h3{font-size:17px}
+.admin-meta{color:var(--fraco);font-size:14px;line-height:1.55;margin-top:5px;word-break:break-word}
+.admin-meta b{color:#fff}
+.tag{display:inline-block;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:800;margin-left:6px;vertical-align:middle}
+.tag.vermelho{background:var(--vermelho);color:#fff}
+.tag.cinza{background:#3b2a66;color:var(--fraco)}
+.admin-acoes{display:flex;gap:8px;margin-top:10px}
+.admin-acoes .btn{margin-top:0;flex:1;padding:12px;font-size:15px}
 .rodape{text-align:center;color:#6d5fa3;font-size:12px;margin-top:22px}
 .oculto{display:none!important}
 </style>
@@ -184,7 +195,7 @@ input[type=email],input[type=password],input[type=text],input[type=tel]{width:10
       <h2>⚠️ Regras da casa</h2>
       <p>• Só entra quem tem <b>18 anos ou mais</b> e faz cadastro.<br>
       • <b>Proibido</b> nudez, gestos obscenos, assédio e qualquer menor de idade na câmera.<br>
-      • Viu algo errado? Toque em <b>🚨 Denunciar</b> — a chamada encerra na hora e a pessoa fica bloqueada para você.<br>
+      • Viu algo errado? Toque em <b>🚨 Denunciar</b> — a chamada encerra na hora e a pessoa não aparece mais para você (para os outros, continua podendo aparecer).<br>
       • <b>Nenhum vídeo é gravado.</b> A conversa é só ao vivo, entre você e a outra pessoa.</p>
     </div>
     <p class="rodape">TV OME • conversa por vídeo com respeito</p>
@@ -243,6 +254,45 @@ input[type=email],input[type=password],input[type=text],input[type=tel]{width:10
       <button class="btn cinza" id="btnCancelarEspera">Cancelar e voltar</button>
     </div>
   </section>
+  <!-- PAINEL DO ADMIN (só por ?admin=1, sem botão para usuário comum) -->
+  <section id="telaAdmin" class="oculto">
+    <div class="logo"><div class="tv">📺</div><h1>TV <span>OME</span></h1>
+      <p>Painel de moderação do admin</p></div>
+    <div class="card" id="adminAcesso">
+      <h2 id="adminTitulo">🔑 Painel do admin</h2>
+      <div class="admin-aviso oculto" id="adminAvisoPrimeiro">⚠️ <b>Atenção: quem entrar primeiro aqui cria a senha do admin.</b> Bruno, crie a sua senha antes de divulgar este link do painel (<b>?admin=1</b>) para qualquer pessoa. Depois de criada, só entra quem souber a senha.</div>
+      <p id="adminAcessoInfo" style="color:var(--fraco)">Carregando…</p>
+      <label for="adminSenha">Senha do admin</label>
+      <input type="password" id="adminSenha" autocomplete="current-password" placeholder="Sua senha do admin">
+      <div id="adminSenha2Wrap" class="oculto">
+        <label for="adminSenha2">Repete a senha</label>
+        <input type="password" id="adminSenha2" autocomplete="new-password" placeholder="A mesma senha, de novo">
+      </div>
+      <button class="btn grande" id="btnAdminEntrar" disabled>Entrar</button>
+      <div class="erro" id="erroAdmin"></div>
+    </div>
+    <div id="adminPainel" class="oculto">
+      <div class="card">
+        <div class="topo" style="padding:0">
+          <h2 style="margin:0">🛡️ Moderação</h2>
+          <button class="sair" id="btnAdminSair">Sair do painel</button>
+        </div>
+        <p class="admin-meta">Quem denuncia não vê mais aquela pessoa — o bloqueio é só entre os dois. Para as outras pessoas, ela continua podendo aparecer. Aqui você só acompanha as denúncias e marca como resolvida; <b>ninguém é banido geral</b>.</p>
+        <p class="admin-meta" id="adminResumo">Carregando denúncias…</p>
+        <div class="erro" id="erroAdminPainel"></div>
+        <div class="ok" id="okAdminPainel"></div>
+      </div>
+      <div class="card">
+        <h2>🚨 Denúncias por pessoa</h2>
+        <div id="listaDenuncias"><p class="admin-meta">Carregando…</p></div>
+      </div>
+      <div class="card">
+        <h2>✅ Resolvidas</h2>
+        <div id="listaResolvidas"><p class="admin-meta">Carregando…</p></div>
+      </div>
+      <p class="rodape">TV OME • painel de moderação</p>
+    </div>
+  </section>
 </div>
 
 <!-- CHAMADA -->
@@ -272,9 +322,19 @@ input[type=email],input[type=password],input[type=text],input[type=tel]{width:10
 <div class="modal" id="modalDenuncia">
   <div class="folha">
     <h2>🚨 Denunciar esta pessoa</h2>
-    <p style="color:var(--fraco)">Ao denunciar, a chamada encerra na hora e essa pessoa nunca mais pareia com você. Nenhum vídeo é gravado.</p>
+    <p style="color:var(--fraco)">Ao denunciar, a chamada encerra na hora e essa pessoa nunca mais aparece para você. Para as outras pessoas ela continua podendo aparecer — o bloqueio é só entre vocês dois. Nenhum vídeo é gravado.</p>
     <div id="listaMotivos"></div>
     <button class="btn cinza" id="btnCancelarDenuncia">Voltar para a chamada</button>
+  </div>
+</div>
+
+<!-- CONFIRMAÇÃO DO ADMIN -->
+<div class="modal" id="modalConfirmAdmin">
+  <div class="folha">
+    <h2 id="confirmAdminTitulo">Confirmar</h2>
+    <p style="color:var(--fraco);line-height:1.55" id="confirmAdminTexto"></p>
+    <button class="btn vermelho" id="btnConfirmAdminSim">Confirmar</button>
+    <button class="btn cinza" id="btnConfirmAdminNao">Cancelar</button>
   </div>
 </div>
 
@@ -283,11 +343,11 @@ input[type=email],input[type=password],input[type=text],input[type=tel]{width:10
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" defer></script>
 <script>
 'use strict';
-var TVOME_VERSAO='2026-12-15c-arrastar-proxima';
+var TVOME_VERSAO='2026-12-15e-painel-sem-banir';
 var FB_CONFIG={"apiKey":"AIzaSyC_IGcU_KXXOQcLo4neNIiYB6BwkswbTy8","authDomain":"pizza-perfect-de5ba.firebaseapp.com","databaseURL":"https://pizza-perfect-de5ba-default-rtdb.firebaseio.com","projectId":"pizza-perfect-de5ba","storageBucket":"pizza-perfect-de5ba.firebasestorage.app","messagingSenderId":"425185317336","appId":"1:425185317336:web:824bfe590b73624b7022ad"};
 var MOTIVOS=['Gestos obscenos','Nudez','Menor de idade','Assédio','Outro'];
 var $=function(id){return document.getElementById(id)};
-function mostrar(tela){['telaEntrar','telaPerfil','telaInicio','telaEspera'].forEach(function(t){$(t).classList.toggle('oculto',t!==tela)})}
+function mostrar(tela){['telaEntrar','telaPerfil','telaInicio','telaEspera','telaAdmin'].forEach(function(t){$(t).classList.toggle('oculto',t!==tela)})}
 function erro(id,msg){var e=$(id);e.textContent=msg;e.style.display=msg?'block':'none'}
 function okMsg(id,msg){var e=$(id);e.textContent=msg;e.style.display=msg?'block':'none'}
 
@@ -306,7 +366,76 @@ function escolherPar(eu,lista,bloqueados,agora){
   return cands[0]||null;
 }
 function salaIdDe(eu,outro){var ids=[eu.uid,outro.uid].sort();return ids.join('_')+'_'+Math.max(eu.entrouEm||eu.ts||0,outro.entrouEm||outro.ts||0)}
-window.TVOME_TEST={compativel:compativel,escolherPar:escolherPar,salaIdDe:salaIdDe,avaliarArrasto:avaliarArrasto,arrastoPermitido:arrastoPermitido,MOTIVOS:MOTIVOS,versao:TVOME_VERSAO};
+/* ---------- moderação (funções puras, testáveis) ---------- */
+function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function formatarDataHora(ts){
+  if(!ts)return 'data desconhecida';
+  var d=new Date(ts);
+  var dia=d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
+  var hora=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  return dia.charAt(0).toUpperCase()+dia.slice(1)+' às '+hora;
+}
+function estaResolvida(resolvidas,uid,ultima,sinalizadoEm){
+  var reg=resolvidas&&uid&&resolvidas[uid];
+  if(!reg)return false;
+  // denuncia nova depois de resolver reabre sozinha
+  return (reg.ts||0)>=Math.max(ultima||0,sinalizadoEm||0);
+}
+function agruparDenuncias(denuncias,usuarios,resolvidas){
+  denuncias=denuncias||{};usuarios=usuarios||{};resolvidas=resolvidas||{};
+  var porUid={};
+  function item(uid){
+    if(!porUid[uid]){
+      var u=usuarios[uid]||{};
+      porUid[uid]={uid:uid,nome:u.nome||'',sexo:u.sexo||'',total:0,motivos:{},
+        denunciantes:{},ultima:0,sinalizadoMenor:!!u.sinalizadoMenor,
+        sinalizadoEm:(u.sinalizadoMenor&&u.sinalizadoMenor.ts)||0,
+        resolvida:false,resolvidaEm:0};
+    }
+    return porUid[uid];
+  }
+  Object.keys(denuncias).forEach(function(id){
+    var d=denuncias[id];
+    if(!d||!d.contra)return;
+    var it=item(d.contra);
+    it.total++;
+    var motivo=d.motivo||'Sem motivo';
+    it.motivos[motivo]=(it.motivos[motivo]||0)+1;
+    if(d.de)it.denunciantes[d.de]=true;
+    if((d.ts||0)>it.ultima)it.ultima=d.ts||0;
+  });
+  // sinalizado como menor aparece mesmo sem denúncia registrada
+  Object.keys(usuarios).forEach(function(uid){
+    if(usuarios[uid]&&usuarios[uid].sinalizadoMenor)item(uid);
+  });
+  var lista=Object.keys(porUid).map(function(uid){
+    var it=porUid[uid];
+    it.qtdDenunciantes=Object.keys(it.denunciantes).length;
+    it.graveMenor=it.sinalizadoMenor||!!it.motivos['Menor de idade'];
+    it.resolvida=estaResolvida(resolvidas,it.uid,it.ultima,it.sinalizadoEm);
+    it.resolvidaEm=it.resolvida?((resolvidas[it.uid]||{}).ts||0):0;
+    return it;
+  });
+  lista.sort(function(a,b){
+    if(a.resolvida!==b.resolvida)return a.resolvida?1:-1;
+    if(a.graveMenor!==b.graveMenor)return a.graveMenor?-1:1;
+    if(b.total!==a.total)return b.total-a.total;
+    return (b.ultima||b.sinalizadoEm||0)-(a.ultima||a.sinalizadoEm||0);
+  });
+  return lista;
+}
+function hashSenhaAdmin(senha){
+  // só o hash SHA-256 sincroniza (tvome/adminHash); a senha nunca sai do aparelho
+  var dados=new TextEncoder().encode('tvome-admin:'+String(senha));
+  return crypto.subtle.digest('SHA-256',dados).then(function(buf){
+    return Array.prototype.map.call(new Uint8Array(buf),function(b){
+      return ('0'+b.toString(16)).slice(-2);
+    }).join('');
+  });
+}
+window.TVOME_TEST={compativel:compativel,escolherPar:escolherPar,salaIdDe:salaIdDe,avaliarArrasto:avaliarArrasto,arrastoPermitido:arrastoPermitido,MOTIVOS:MOTIVOS,versao:TVOME_VERSAO,
+  agruparDenuncias:agruparDenuncias,estaResolvida:estaResolvida,
+  formatarDataHora:formatarDataHora,hashSenhaAdmin:hashSenhaAdmin};
 
 /* ---------- estado ---------- */
 var auth=null,db=null,usuario=null,perfil=null;
@@ -315,6 +444,7 @@ var sexoEscolhido='';
 var naFila=false,filaRef=null,batimento=null,ouvindoFila=null;
 var pc=null,streamLocal=null,salaRef=null,salaId=null,outroUid=null,outroNome='',souIniciador=false;
 var confirmacaoSms=null,verificador=null;
+var modoAdmin=/[?&]admin=1(?:&|$)/.test(location.search);
 var meuEntrouEm=0,pareando=false,esperaSalaTimer=null,ignorados={};
 var ouvintesSala=[],icePendentes=[],remotoStream=null,ultimaOfertaSdp='',ultimaRespostaSdp='',reinicioIceTentado=false;
 
@@ -324,6 +454,7 @@ function marcarOpcoes(container,valor){
 $('opSexo').addEventListener('click',function(e){var b=e.target.closest('.opcao');if(!b)return;sexoEscolhido=b.dataset.v;marcarOpcoes($('opSexo'),sexoEscolhido)});
 $('opQuer').addEventListener('click',function(e){var b=e.target.closest('.opcao');if(!b)return;querEscolhido=b.dataset.v;localStorage.setItem('tvome_quer',querEscolhido);marcarOpcoes($('opQuer'),querEscolhido)});
 marcarOpcoes($('opQuer'),querEscolhido);
+if(modoAdmin)mostrar('telaAdmin');
 
 /* ---------- Firebase ---------- */
 function iniciarFirebase(){
@@ -334,6 +465,7 @@ function iniciarFirebase(){
     auth.getRedirectResult().catch(function(e){erro('erroEntrar',mensagemAuth(e))});
     auth.onAuthStateChanged(function(u){
       usuario=u;
+      if(modoAdmin){iniciarAdmin();return}
       if(!u){perfil=null;mostrar('telaEntrar');return}
       carregarPerfil();
     });
@@ -534,7 +666,6 @@ function tentarParear(par){
   }
 }
 
-
 /* ---------- arrastar para o lado = próxima pessoa ---------- */
 function avaliarArrasto(dx,largura){
   var limite=Math.max(70,Math.min(120,(largura||360)*0.25));
@@ -721,7 +852,6 @@ function passarPessoa(){
     passarPessoa();
   });
 })();
-
 $('ctlMic').onclick=function(){
   var t=streamLocal&&streamLocal.getAudioTracks()[0];if(!t)return;
   t.enabled=!t.enabled;this.classList.toggle('desligado',!t.enabled);this.textContent=t.enabled?'🎤':'🔇';
@@ -752,8 +882,206 @@ function denunciar(motivo){
   }
   encerrarChamada(true);
   mostrar('telaInicio');
-  okMsg('okInicio','Denúncia registrada e chamada encerrada. Essa pessoa está bloqueada para você. Obrigado por avisar. 🙏');
+  okMsg('okInicio','Denúncia registrada e chamada encerrada. Essa pessoa não aparece mais para você. Obrigado por avisar. 🙏');
 }
+/* ---------- painel: marcar denuncia como resolvida (sem banir ninguem) ---------- */
+function marcarResolvida(uid){
+  return db.ref('tvome/denunciasResolvidas/'+uid).set({ts:Date.now()});
+}
+function reabrirDenuncias(uid){
+  return db.ref('tvome/denunciasResolvidas/'+uid).remove();
+}
+
+/* ---------- painel do admin (?admin=1) ---------- */
+var adminHashAtual=null,adminCriando=false,adminDentro=false,adminIniciado=false;
+var adminDados={denuncias:null,usuarios:{},resolvidas:{}};
+var adminItensPorUid={},adminOuvindo=[];
+var confirmAdminCallback=null;
+function iniciarAdmin(){
+  if(adminIniciado||!db)return;
+  adminIniciado=true;
+  mostrar('telaAdmin');
+  db.ref('tvome/adminHash').once('value').then(function(s){
+    adminHashAtual=s.val()||null;
+    var sessao=null;
+    try{sessao=localStorage.getItem('tvome_admin_sessao')}catch(e){}
+    if(adminHashAtual&&sessao&&sessao===adminHashAtual){entrarPainelAdmin();return}
+    prepararAcessoAdmin();
+  }).catch(function(){
+    $('adminAcessoInfo').textContent='';
+    erro('erroAdmin','Não consegui ler o painel agora. Confira a internet e recarregue a página.');
+  });
+}
+function prepararAcessoAdmin(){
+  adminCriando=!adminHashAtual;
+  $('adminTitulo').textContent=adminCriando?'🔑 Criar a senha do admin':'🔑 Entrar como admin';
+  $('adminAvisoPrimeiro').classList.toggle('oculto',!adminCriando);
+  $('adminSenha2Wrap').classList.toggle('oculto',!adminCriando);
+  $('adminAcessoInfo').textContent=adminCriando
+    ?'Primeira entrada no painel: crie a senha do admin. Só o código embaralhado dela (hash) fica salvo na nuvem — a senha em si nunca sai deste aparelho.'
+    :'Digite a senha do admin para ver as denúncias e marcar como resolvidas.';
+  $('btnAdminEntrar').textContent=adminCriando?'Criar senha e entrar':'Entrar no painel';
+  $('btnAdminEntrar').disabled=false;
+}
+$('btnAdminEntrar').onclick=function(){
+  erro('erroAdmin','');
+  var senha=$('adminSenha').value;
+  if(senha.length<4){erro('erroAdmin','Use uma senha de pelo menos 4 caracteres.');return}
+  if(adminCriando&&senha!==$('adminSenha2').value){erro('erroAdmin','As senhas não batem. Digite a mesma senha nos dois campos.');return}
+  ocupado(this,true);
+  var self=this;
+  hashSenhaAdmin(senha).then(function(hash){
+    if(adminCriando){
+      // transação: se outra pessoa criar primeiro, não sobrescreve
+      return db.ref('tvome/adminHash').transaction(function(atual){
+        if(atual)return; // já existe: aborta
+        return hash;
+      }).then(function(resultado){
+        if(!resultado.committed){
+          adminHashAtual=resultado.snapshot.val();
+          prepararAcessoAdmin();
+          erro('erroAdmin','A senha do admin já foi criada. Entre com a senha dela.');
+          return;
+        }
+        adminHashAtual=hash;
+        guardarSessaoAdmin(hash);
+        entrarPainelAdmin();
+      });
+    }
+    if(hash!==adminHashAtual){erro('erroAdmin','Senha errada.');return}
+    guardarSessaoAdmin(hash);
+    entrarPainelAdmin();
+  }).catch(function(){
+    erro('erroAdmin','Não deu certo agora. Confira a internet e tente de novo.');
+  }).finally(function(){ocupado(self,false)});
+};
+function guardarSessaoAdmin(hash){
+  try{localStorage.setItem('tvome_admin_sessao',hash)}catch(e){}
+}
+function entrarPainelAdmin(){
+  adminDentro=true;
+  $('adminSenha').value='';$('adminSenha2').value='';
+  $('adminAcesso').classList.add('oculto');
+  $('adminPainel').classList.remove('oculto');
+  ouvirDadosAdmin();
+}
+$('btnAdminSair').onclick=function(){
+  adminDentro=false;
+  try{localStorage.removeItem('tvome_admin_sessao')}catch(e){}
+  adminOuvindo.forEach(function(o){o.ref.off('value',o.handler)});
+  adminOuvindo=[];
+  $('adminPainel').classList.add('oculto');
+  $('adminAcesso').classList.remove('oculto');
+  prepararAcessoAdmin();
+};
+function ouvirDadosAdmin(){
+  if(adminOuvindo.length)return;
+  [['denuncias','denuncias'],['usuarios','usuarios'],['resolvidas','denunciasResolvidas']].forEach(function(par){
+    var ref=db.ref('tvome/'+par[1]);
+    var handler=function(s){
+      adminDados[par[0]]=s.val()||{};
+      renderAdmin();
+    };
+    ref.on('value',handler,function(){
+      erro('erroAdminPainel','Não consegui carregar os dados de moderação agora. Confira a internet.');
+    });
+    adminOuvindo.push({ref:ref,handler:handler});
+  });
+}
+function nomeSexoAdmin(it){
+  var nome=it.nome||'Sem nome no perfil';
+  var sexo=it.sexo==='mulher'?'👩 Mulher':(it.sexo==='homem'?'👨 Homem':'sexo não informado');
+  return '<h3>'+esc(nome)+' <span style="color:var(--fraco);font-size:14px">'+sexo+'</span>'+
+    (it.graveMenor?'<span class="tag vermelho">🔞 SINALIZADO MENOR</span>':'')+
+    (it.resolvida?'<span class="tag cinza">✅ RESOLVIDA</span>':'')+'</h3>';
+}
+function botoesAdmin(it){
+  return '<div class="admin-acoes">'+(it.resolvida
+    ?'<button class="btn cinza" data-acao="reabrir" data-uid="'+esc(it.uid)+'">↩️ Reabrir</button>'
+    :'<button class="btn verde" data-acao="resolver" data-uid="'+esc(it.uid)+'">✅ Marcar como resolvida</button>')+'</div>';
+}
+function itemAdminHtml(it){
+  var motivos=Object.keys(it.motivos).sort(function(a,b){return it.motivos[b]-it.motivos[a]})
+    .map(function(m){return esc(m)+' ×'+it.motivos[m]}).join(' • ');
+  return '<div class="admin-item'+(it.graveMenor&&!it.resolvida?' menor':'')+'">'+nomeSexoAdmin(it)+
+    '<p class="admin-meta"><b>'+it.total+'</b> denúncia(s) de <b>'+it.qtdDenunciantes+'</b> pessoa(s)'+
+    (motivos?'<br>Motivos: '+motivos:'')+
+    (it.ultima?'<br>Última denúncia: '+esc(formatarDataHora(it.ultima)):'')+
+    (it.sinalizadoMenor?'<br><b style="color:#fca5a5">🔞 Sinalizado como menor de idade'+
+      (it.sinalizadoEm?' em '+esc(formatarDataHora(it.sinalizadoEm)):'')+'</b>':'')+
+    (it.resolvida&&it.resolvidaEm?'<br>✅ Resolvida em '+esc(formatarDataHora(it.resolvidaEm)):'')+
+    '<br><span style="font-size:12px">conta: '+esc(it.uid)+'</span></p>'+botoesAdmin(it)+'</div>';
+}
+function renderAdmin(){
+  if(!adminDentro)return;
+  if(adminDados.denuncias===null)return;
+  var itens=agruparDenuncias(adminDados.denuncias,adminDados.usuarios,adminDados.resolvidas);
+  adminItensPorUid={};
+  itens.forEach(function(it){adminItensPorUid[it.uid]=it});
+  var pendentes=itens.filter(function(it){return !it.resolvida});
+  var resolvidas=itens.filter(function(it){return it.resolvida});
+  var totalDenuncias=Object.keys(adminDados.denuncias).length;
+  var graves=pendentes.filter(function(it){return it.graveMenor}).length;
+  $('adminResumo').innerHTML='<b>'+totalDenuncias+'</b> denúncia(s) • <b>'+pendentes.length+
+    '</b> pessoa(s) aguardando • <b>'+resolvidas.length+'</b> resolvida(s)'+
+    (graves?' • <b style="color:#fca5a5">'+graves+' sinalizado(s) menor — olhar primeiro!</b>':'');
+  $('listaDenuncias').innerHTML=pendentes.length
+    ?pendentes.map(itemAdminHtml).join('')
+    :'<p class="admin-meta">Nenhuma denúncia aguardando. 🎉</p>';
+  $('listaResolvidas').innerHTML=resolvidas.length
+    ?resolvidas.map(itemAdminHtml).join('')
+    :'<p class="admin-meta">Nada resolvido ainda.</p>';
+}
+function abrirConfirmAdmin(titulo,texto,confirmarTexto,aoConfirmar){
+  $('confirmAdminTitulo').textContent=titulo;
+  $('confirmAdminTexto').textContent=texto;
+  $('btnConfirmAdminSim').textContent=confirmarTexto;
+  $('btnConfirmAdminSim').className='btn verde';
+  confirmAdminCallback=aoConfirmar;
+  $('modalConfirmAdmin').style.display='flex';
+}
+function fecharConfirmAdmin(){
+  $('modalConfirmAdmin').style.display='none';
+  confirmAdminCallback=null;
+}
+$('btnConfirmAdminNao').onclick=fecharConfirmAdmin;
+$('btnConfirmAdminSim').onclick=function(){
+  var cb=confirmAdminCallback;
+  fecharConfirmAdmin();
+  if(cb)cb();
+};
+function cliqueAdmin(e){
+  var b=e.target.closest('button[data-acao]');
+  if(!b)return;
+  var uid=b.dataset.uid;
+  var it=adminItensPorUid[uid]||{};
+  var quem=it.nome||'esta pessoa';
+  erro('erroAdminPainel','');okMsg('okAdminPainel','');
+  if(b.dataset.acao==='resolver'){
+    abrirConfirmAdmin('✅ Marcar como resolvida',
+      'Marcar as denúncias de '+quem+' como resolvidas? Isso só organiza o painel: quem denunciou continua sem ver essa pessoa, e para as outras ela continua podendo aparecer. Se chegar denúncia nova, ela volta para a lista.',
+      '✅ Sim, resolvida',function(){
+        marcarResolvida(uid).then(function(){
+          okMsg('okAdminPainel','✅ Denúncias de '+quem+' marcadas como resolvidas.');
+        }).catch(function(){
+          erro('erroAdminPainel','Não consegui marcar agora. Confira a internet e tente de novo.');
+        });
+      });
+  }else if(b.dataset.acao==='reabrir'){
+    abrirConfirmAdmin('↩️ Reabrir',
+      'Reabrir as denúncias de '+quem+'? Elas voltam para a lista de aguardando no painel.',
+      '↩️ Sim, reabrir',function(){
+        reabrirDenuncias(uid).then(function(){
+          okMsg('okAdminPainel','↩️ Denúncias de '+quem+' reabertas.');
+        }).catch(function(){
+          erro('erroAdminPainel','Não consegui reabrir agora. Confira a internet e tente de novo.');
+        });
+      });
+  }
+}
+$('listaDenuncias').addEventListener('click',cliqueAdmin);
+$('listaResolvidas').addEventListener('click',cliqueAdmin);
+
 function aoFecharAba(){
   if(naFila&&filaRef)filaRef.remove();
   if(salaRef)salaRef.child('encerrada').set(true);
