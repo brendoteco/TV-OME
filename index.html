@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- TVOME-VERSAO:2026-12-15g-painel-completo -->
+<!-- TVOME-VERSAO:2026-12-15h-chamar-camera -->
 <html lang="pt-BR">
 <head>
 <script>/*GUARDIAO-V2-SILENCIOSO sistema=tvome*/
@@ -293,7 +293,7 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda
           <button class="sair" id="btnAdminSair">Sair do painel</button>
         </div>
         <p class="admin-meta">Quem denuncia não vê mais aquela pessoa — o bloqueio é só entre os dois. Para as outras pessoas, ela continua podendo aparecer. Aqui você acompanha tudo e marca denúncias como resolvidas; <b>ninguém é banido geral</b>.</p>
-        <p class="admin-meta">👁️ Você vê <b>presença e atividade</b>: quem está online, homem ou mulher, esperando na fila ou em chamada. Você <b>não vê o vídeo nem a conversa</b> das pessoas — vídeo não é gravado nem transmitido para o admin. A pessoa não sabe que você está vendo este painel.</p>
+        <p class="admin-meta">👁️ Você vê <b>presença e atividade</b>: quem está online, homem ou mulher, esperando na fila ou em chamada. Você <b>não vê o vídeo nem a conversa</b> das pessoas — vídeo não é gravado nem transmitido para o admin. A pessoa não sabe que você está vendo este painel. Se você tocar em <b>🎥 Chamar na câmera</b>, só aquela pessoa recebe o convite e só entra se aceitar.</p>
         <div class="admin-stats" id="adminStats"></div>
         <p class="admin-meta" id="adminResumo">Carregando denúncias…</p>
         <div class="erro" id="erroAdminPainel"></div>
@@ -380,6 +380,26 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda
   </div>
 </div>
 
+<!-- CONVITE DO ADMIN (na tela da pessoa chamada) -->
+<div class="modal" id="modalConviteAdmin">
+  <div class="folha">
+    <h2>🎥 O admin quer falar com você por vídeo</h2>
+    <p style="color:var(--fraco);line-height:1.55">Você só entra na chamada se aceitar. Se recusar, continua onde estava.</p>
+    <button class="btn grande" id="btnAceitarConviteAdmin">✅ Aceitar</button>
+    <button class="btn cinza" id="btnRecusarConviteAdmin">Recusar</button>
+    <div class="erro" id="erroConviteAdmin"></div>
+  </div>
+</div>
+
+<!-- ADMIN CHAMANDO (esperando a pessoa aceitar) -->
+<div class="modal" id="modalChamandoAdmin">
+  <div class="folha">
+    <h2 id="chamandoAdminTitulo">🎥 Chamando…</h2>
+    <p style="color:var(--fraco);line-height:1.55" id="chamandoAdminTexto">Esperando a pessoa aceitar o convite. Ela tem até 30 segundos.</p>
+    <button class="btn cinza" id="btnCancelarConviteAdmin">Cancelar convite</button>
+  </div>
+</div>
+
 <!-- CONFIRMAÇÃO DO ADMIN -->
 <div class="modal" id="modalConfirmAdmin">
   <div class="folha">
@@ -395,7 +415,7 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" defer></script>
 <script>
 'use strict';
-var TVOME_VERSAO='2026-12-15g-painel-completo';
+var TVOME_VERSAO='2026-12-15h-chamar-camera';
 var FB_CONFIG={"apiKey":"AIzaSyC_IGcU_KXXOQcLo4neNIiYB6BwkswbTy8","authDomain":"pizza-perfect-de5ba.firebaseapp.com","databaseURL":"https://pizza-perfect-de5ba-default-rtdb.firebaseio.com","projectId":"pizza-perfect-de5ba","storageBucket":"pizza-perfect-de5ba.firebasestorage.app","messagingSenderId":"425185317336","appId":"1:425185317336:web:824bfe590b73624b7022ad"};
 var MOTIVOS=['Gestos obscenos','Nudez','Menor de idade','Assédio','Outro'];
 var $=function(id){return document.getElementById(id)};
@@ -565,12 +585,28 @@ function listaCadastrados(usuarios,denuncias,onlineUids){
     return (b.cadastroEm||0)-(a.cadastroEm||0);
   });
 }
+/* ---------- convite do admin para chamar na câmera (puras) ---------- */
+function podeChamarAdmin(pessoa){
+  if(!pessoa)return{ok:false,motivo:'offline'};
+  if(pessoa.status==='chamada')return{ok:false,motivo:'ocupado'};
+  return{ok:true,motivo:''};
+}
+function avaliarConviteAdmin(convite,agora,ocupado){
+  if(!convite||convite.status!=='pendente')return'ignorar';
+  if(agora>=(convite.expiraEm||0))return'expirado';
+  if(ocupado)return'ocupado';
+  return'mostrar';
+}
+function estadoAposConviteAdmin(antes){
+  return antes==='fila'?'fila':'inicio';
+}
 window.TVOME_TEST={compativel:compativel,escolherPar:escolherPar,salaIdDe:salaIdDe,avaliarArrasto:avaliarArrasto,arrastoPermitido:arrastoPermitido,MOTIVOS:MOTIVOS,versao:TVOME_VERSAO,
   agruparDenuncias:agruparDenuncias,estaResolvida:estaResolvida,
   formatarDataHora:formatarDataHora,hashSenhaAdmin:hashSenhaAdmin,
   normalizarConfig:normalizarConfig,rotuloProvedor:rotuloProvedor,rotuloStatus:rotuloStatus,
   rotuloQuer:rotuloQuer,tempoOnlineTexto:tempoOnlineTexto,montarOnline:montarOnline,
-  resumoOnline:resumoOnline,listaCadastrados:listaCadastrados};
+  resumoOnline:resumoOnline,listaCadastrados:listaCadastrados,
+  podeChamarAdmin:podeChamarAdmin,avaliarConviteAdmin:avaliarConviteAdmin,estadoAposConviteAdmin:estadoAposConviteAdmin};
 
 /* ---------- estado ---------- */
 var auth=null,db=null,usuario=null,perfil=null;
@@ -584,6 +620,18 @@ var meuEntrouEm=0,pareando=false,esperaSalaTimer=null,ignorados={};
 var ouvintesSala=[],icePendentes=[],remotoStream=null,ultimaOfertaSdp='',ultimaRespostaSdp='',reinicioIceTentado=false;
 var configAtual=normalizarConfig(null);
 var presencaRef=null,presencaTimer=null,statusPresenca='entrou',onlineDesde=0;
+var contextoChamada='normal'; // normal | admin (sou o admin) | comAdmin (fui chamado pelo admin)
+var estadoAntesConvite='inicio';
+var conviteRecebido=null,conviteRef=null,conviteTimer=null,ouvindoConvite=false;
+var conviteEnviado=null,conviteEnviadoRef=null,conviteEnviadoHandler=null,conviteEnviadoTimer=null;
+function meuUid(){return contextoChamada==='admin'?adminIdLocal():(usuario?usuario.uid:'')}
+function meuNome(){return contextoChamada==='admin'?'Admin':(perfil?perfil.nome:'Pessoa')}
+function adminIdLocal(){
+  var id=null;try{id=localStorage.getItem('tvome_admin_id')}catch(e){}
+  if(!id){id='admin_'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+    try{localStorage.setItem('tvome_admin_id',id)}catch(e){}}
+  return id;
+}
 
 function marcarOpcoes(container,valor){
   container.querySelectorAll('.opcao').forEach(function(b){b.classList.toggle('sel',b.dataset.v===valor)});
@@ -686,7 +734,7 @@ $('btnConfirmarCodigo').onclick=function(){
     .catch(function(e){erro('erroEntrar',mensagemAuth(e))})
     .finally(function(){ocupado(self,false)});
 };
-$('btnSairConta').onclick=function(){sairDaFila();pararPresenca();encerrarChamada(true);if(auth)auth.signOut()};
+$('btnSairConta').onclick=function(){sairDaFila();pararPresenca();pararConviteAdmin();encerrarChamada(true);if(auth)auth.signOut()};
 
 /* ---------- perfil ---------- */
 function carregarPerfil(){
@@ -717,7 +765,7 @@ function carregarPerfil(){
     }
   }).catch(function(){if(!perfil)mostrar('telaPerfil')});
 }
-function irInicio(){$('olaNome').textContent=perfil.nome;mostrar('telaInicio');iniciarPresenca()}
+function irInicio(){$('olaNome').textContent=perfil.nome;mostrar('telaInicio');iniciarPresenca();ouvirConviteAdmin()}
 $('btnSalvarPerfil').onclick=function(){
   var nome=$('nome').value.trim();
   if(!nome){erro('erroPerfil','Coloque seu nome ou apelido.');return}
@@ -871,7 +919,7 @@ function sairDaFila(){
 $('btnCancelarEspera').onclick=function(){pareando=false;clearTimeout(esperaSalaTimer);sairDaFila();atualizarPresenca('entrou');mostrar('telaInicio')};
 
 function tentarParear(par){
-  if(pareando||salaRef||!naFila)return;
+  if(pareando||salaRef||!naFila||conviteRecebido)return;
   pareando=true;
   sairDaFila(); // sai da fila ja: ninguem mais pareia comigo no meio
   // quem tem o uid menor cria a sala (evita os dois criarem); sala unica por entrada na fila
@@ -940,6 +988,8 @@ function abrirChamada(ref){
   $('semVideoTxt').textContent='Conectando com '+outroNome+'…';
   $('chatMsgs').innerHTML='';
   moverVideo(0,false);mostrarDicaArraste();
+  $('ctlProxima').textContent=contextoChamada==='admin'?'⏭️ Voltar ao painel':(contextoChamada==='comAdmin'?'⏭️ Encerrar':'⏭️ Próxima pessoa');
+  $('dicaArraste').textContent=contextoChamada==='admin'?'👆 Arraste para o lado para voltar ao painel':'👆 Arraste para o lado para ver outra pessoa';
   $('videoMeu').srcObject=streamLocal;
   pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
   streamLocal.getTracks().forEach(function(t){pc.addTrack(t,streamLocal)});
@@ -978,7 +1028,7 @@ function abrirChamada(ref){
   };
   ouvirSala(salaRef.child(outroIce),'child_added',function(s){aplicarIce(s.val())});
   ouvirSala(salaRef.child('encerrada'),'value',function(s){
-    if(s.val()===true&&salaRef){encerrarChamada(false);okMsg('okInicio','A outra pessoa saiu da chamada.');mostrar('telaInicio')}
+    if(s.val()===true&&salaRef){var ctx=contextoChamada;encerrarChamada(false);voltarAposChamada(ctx,'A outra pessoa saiu da chamada.')}
   });
   ouvirSala(salaRef.child('chat'),'child_added',function(s){
     var m=s.val();if(m)bolhaChat(m);
@@ -1013,8 +1063,8 @@ function abrirChamada(ref){
 }
 function bolhaChat(m){
   var d=document.createElement('div');
-  d.className='msg'+(m.de===usuario.uid?' minha':'');
-  d.textContent=(m.de===usuario.uid?'':(m.nome||'')+': ')+m.texto;
+  d.className='msg'+(m.de===meuUid()?' minha':'');
+  d.textContent=(m.de===meuUid()?'':(m.nome||'')+': ')+m.texto;
   $('chatMsgs').appendChild(d);
   $('chatMsgs').scrollTop=$('chatMsgs').scrollHeight;
 }
@@ -1023,7 +1073,7 @@ $('chatForm').addEventListener('submit',function(e){
   var texto=$('chatInput').value.trim();
   if(!texto||!salaRef)return;
   $('chatInput').value='';
-  salaRef.child('chat').push({de:usuario.uid,nome:perfil.nome,texto:texto,ts:Date.now()});
+  salaRef.child('chat').push({de:meuUid(),nome:meuNome(),texto:texto,ts:Date.now()});
 });
 function encerrarChamada(avisarOutro){
   pareando=false;clearTimeout(esperaSalaTimer);
@@ -1039,10 +1089,23 @@ function encerrarChamada(avisarOutro){
   $('videoOutro').srcObject=null;
   if(typeof moverVideo==='function')moverVideo(0,false);
   $('telaChamada').style.display='none';
-  outroUid=null;salaId=null;
+  outroUid=null;salaId=null;contextoChamada='normal';
   atualizarPresenca('entrou');
 }
-$('ctlSair').onclick=function(){encerrarChamada(true);mostrar('telaInicio')};
+function voltarAposChamada(ctx,msg){
+  if(ctx==='admin'){
+    mostrar('telaAdmin');renderAdmin();
+    if(msg)okMsg('okAdminPainel',msg);
+    return;
+  }
+  if(ctx==='comAdmin'&&estadoAposConviteAdmin(estadoAntesConvite)==='fila'&&configAtual.chamadas){
+    if(msg)okMsg('okInicio',msg);
+    entrarNaFila();return;
+  }
+  mostrar('telaInicio');
+  if(msg)okMsg('okInicio',msg);
+}
+$('ctlSair').onclick=function(){var ctx=contextoChamada;encerrarChamada(true);voltarAposChamada(ctx,'')};
 $('ctlProxima').onclick=function(){passarPessoa()};
 /* gesto: passar o vídeo para o lado vê outra pessoa */
 var arraste=null;
@@ -1062,7 +1125,10 @@ function mostrarDicaArraste(){
 function passarPessoa(){
   try{localStorage.setItem('tvome_arraste_visto','1')}catch(e){}
   moverVideo(0,false);
-  encerrarChamada(true);entrarNaFila();
+  var ctx=contextoChamada;
+  encerrarChamada(true);
+  if(ctx!=='normal'){voltarAposChamada(ctx,'');return}
+  entrarNaFila();
 }
 (function(){
   var tela=$('telaChamada');
@@ -1112,17 +1178,16 @@ $('btnDenunciar').onclick=function(){$('modalDenuncia').style.display='flex'};
 $('btnCancelarDenuncia').onclick=function(){$('modalDenuncia').style.display='none'};
 function denunciar(motivo){
   $('modalDenuncia').style.display='none';
-  var contra=outroUid,sala=salaId;
+  var contra=outroUid,sala=salaId,ctx=contextoChamada;
   if(contra){
-    db.ref('tvome/denuncias').push({de:usuario.uid,contra:contra,motivo:motivo,sala:sala||'',ts:Date.now()}).catch(function(){});
-    db.ref('tvome/bloqueios/'+usuario.uid+'/'+contra).set(true).catch(function(){});
-    if(motivo==='Menor de idade'){
-      db.ref('tvome/usuarios/'+contra+'/sinalizadoMenor').set({por:usuario.uid,ts:Date.now()}).catch(function(){});
+    db.ref('tvome/denuncias').push({de:meuUid(),contra:contra,motivo:motivo,sala:sala||'',ts:Date.now()}).catch(function(){});
+    db.ref('tvome/bloqueios/'+meuUid()+'/'+contra).set(true).catch(function(){});
+    if(motivo==='Menor de idade'&&contra.indexOf('admin_')!==0){
+      db.ref('tvome/usuarios/'+contra+'/sinalizadoMenor').set({por:meuUid(),ts:Date.now()}).catch(function(){});
     }
   }
   encerrarChamada(true);
-  mostrar('telaInicio');
-  okMsg('okInicio','Denúncia registrada e chamada encerrada. Essa pessoa não aparece mais para você. Obrigado por avisar. 🙏');
+  voltarAposChamada(ctx,'Denúncia registrada e chamada encerrada. Essa pessoa não aparece mais para você. Obrigado por avisar. 🙏');
 }
 /* ---------- painel: marcar denuncia como resolvida (sem banir ninguem) ---------- */
 function marcarResolvida(uid){
@@ -1131,6 +1196,190 @@ function marcarResolvida(uid){
 function reabrirDenuncias(uid){
   return db.ref('tvome/denunciasResolvidas/'+uid).remove();
 }
+
+
+/* ---------- admin chama uma pessoa na câmera (com convite) ---------- */
+function responderConviteAdmin(status){
+  if(!conviteRef)return Promise.resolve(false);
+  return conviteRef.transaction(function(atual){
+    if(!atual||atual.status!=='pendente')return;
+    atual.status=status;atual.respondidoEm=Date.now();return atual;
+  }).then(function(r){return r.committed}).catch(function(){return false});
+}
+function fecharModalConvite(){ $('modalConviteAdmin').style.display='none'; erro('erroConviteAdmin',''); }
+function ouvirConviteAdmin(){
+  if(ouvindoConvite||modoAdmin||!db||!usuario)return;
+  ouvindoConvite=true;
+  conviteRef=db.ref('tvome/convitesAdmin/'+usuario.uid);
+  conviteRef.on('value',function(snap){
+    var c=snap.val();
+    var ocupado=!!(salaRef||pareando);
+    var acao=avaliarConviteAdmin(c,Date.now(),ocupado);
+    if(acao==='mostrar'){
+      if(conviteRecebido&&conviteRecebido.id===c.id)return;
+      conviteRecebido=c;
+      estadoAntesConvite=naFila?'fila':'inicio';
+      fecharModalConvite();
+      $('modalConviteAdmin').style.display='flex';
+      clearTimeout(conviteTimer);
+      conviteTimer=setTimeout(function(){
+        if(conviteRecebido&&conviteRecebido.id===c.id){
+          responderConviteAdmin('expirado');
+          conviteRecebido=null;fecharModalConvite();
+          if(estadoAntesConvite==='fila'&&naFila){sairDaFila();entrarNaFila()}
+        }
+      },Math.max(0,(c.expiraEm||0)-Date.now()));
+    }else if(acao==='ocupado'){
+      responderConviteAdmin('ocupado');
+    }else if(acao==='expirado'){
+      responderConviteAdmin('expirado');
+      if(conviteRecebido&&c&&conviteRecebido.id===c.id){conviteRecebido=null;fecharModalConvite()}
+    }else{
+      if(conviteRecebido&&(!c||c.id!==conviteRecebido.id||c.status!=='pendente')){
+        conviteRecebido=null;clearTimeout(conviteTimer);fecharModalConvite();
+      }
+    }
+  });
+}
+function pararConviteAdmin(){
+  if(conviteRef)conviteRef.off();
+  conviteRef=null;ouvindoConvite=false;conviteRecebido=null;
+  clearTimeout(conviteTimer);fecharModalConvite();
+}
+$('btnRecusarConviteAdmin').onclick=function(){
+  var antes=estadoAntesConvite;
+  responderConviteAdmin('recusado');
+  conviteRecebido=null;clearTimeout(conviteTimer);fecharModalConvite();
+  if(antes==='fila'&&naFila){sairDaFila();entrarNaFila()} // volta a parear
+  else mostrar('telaInicio');
+};
+$('btnAceitarConviteAdmin').onclick=function(){
+  var c=conviteRecebido;if(!c)return;
+  if(salaRef||pareando){responderConviteAdmin('ocupado');conviteRecebido=null;fecharModalConvite();return}
+  ocupado(this,true);var self=this;
+  pedirCamera().then(function(){
+    return responderConviteAdmin('aceito');
+  }).then(function(confirmou){
+    ocupado(self,false);
+    if(!confirmou){conviteRecebido=null;fecharModalConvite();erro('erroInicio','O convite já tinha acabado.');mostrar('telaInicio');return}
+    conviteRecebido=null;clearTimeout(conviteTimer);fecharModalConvite();
+    sairDaFila();
+    contextoChamada='comAdmin';souIniciador=false;
+    outroUid=c.adminId;outroNome='Admin';salaId=c.salaId;
+    var ref=db.ref('tvome/salas/'+salaId);
+    var espera=setInterval(function(){
+      if(salaRef){clearInterval(espera);return}
+      ref.once('value').then(function(sn){
+        var sala=sn.val();
+        if(sala&&!sala.encerrada&&sala.b===usuario.uid){clearInterval(espera);abrirChamada(ref)}
+      }).catch(function(){});
+    },600);
+    setTimeout(function(){
+      clearInterval(espera);
+      if(!salaRef&&contextoChamada==='comAdmin'){
+        contextoChamada='normal';
+        voltarAposChamada('comAdmin','Não consegui abrir a chamada com o admin.');
+      }
+    },15000);
+  }).catch(function(){
+    ocupado(self,false);
+    responderConviteAdmin('recusado');
+    conviteRecebido=null;fecharModalConvite();
+    erro('erroInicio','Preciso da câmera e do microfone para a chamada com o admin. Permita o acesso e tente de novo.');
+    mostrar('telaInicio');
+  });
+};
+/* lado do admin: enviar convite e esperar */
+function limparConviteEnviado(){
+  clearTimeout(conviteEnviadoTimer);conviteEnviadoTimer=null;
+  if(conviteEnviadoRef&&conviteEnviadoHandler)conviteEnviadoRef.off('value',conviteEnviadoHandler);
+  conviteEnviadoRef=null;conviteEnviadoHandler=null;conviteEnviado=null;
+  $('modalChamandoAdmin').style.display='none';
+}
+function chamarPessoaAdmin(pessoa){
+  erro('erroAdminPainel','');okMsg('okAdminPainel','');
+  var pode=podeChamarAdmin(pessoa);
+  if(!pode.ok){
+    erro('erroAdminPainel',pode.motivo==='ocupado'
+      ?'🎥 '+(pessoa.nome||'Essa pessoa')+' já está em chamada com outra pessoa. Não interrompi a chamada dela — tente quando ela sair.'
+      :'Essa pessoa não está mais online.');
+    return;
+  }
+  if(usuario&&pessoa.uid===usuario.uid){erro('erroAdminPainel','Essa é a sua própria conta online em outro aparelho.');return}
+  if(conviteEnviado||salaRef){erro('erroAdminPainel','Você já tem um convite ou chamada em andamento.');return}
+  pedirCamera().then(function(){
+    var agora=Date.now();
+    var convite={id:'c'+agora.toString(36)+Math.random().toString(36).slice(2,7),
+      adminId:adminIdLocal(),nome:'Admin',
+      salaId:'admin_'+adminIdLocal()+'_'+pessoa.uid+'_'+agora,
+      status:'pendente',criadoEm:agora,expiraEm:agora+30000};
+    var ref=db.ref('tvome/convitesAdmin/'+pessoa.uid);
+    return ref.transaction(function(atual){
+      if(atual&&atual.status==='pendente'&&Date.now()<(atual.expiraEm||0))return; // ja tem convite esperando
+      return convite;
+    }).then(function(resultado){
+      if(!resultado.committed){
+        erro('erroAdminPainel','Já existe um convite esperando resposta para '+(pessoa.nome||'essa pessoa')+'.');
+        return;
+      }
+      conviteEnviado=convite;conviteEnviadoRef=ref;
+      $('chamandoAdminTitulo').textContent='🎥 Chamando '+(pessoa.nome||'a pessoa')+'…';
+      $('chamandoAdminTexto').textContent='Esperando '+(pessoa.nome||'a pessoa')+' aceitar o convite na tela dela. Ela tem até 30 segundos.';
+      $('modalChamandoAdmin').style.display='flex';
+      conviteEnviadoTimer=setTimeout(function(){
+        if(!conviteEnviado)return;
+        ref.transaction(function(atual){
+          if(!atual||atual.id!==convite.id||atual.status!=='pendente')return;
+          atual.status='expirado';atual.respondidoEm=Date.now();return atual;
+        }).catch(function(){});
+        limparConviteEnviado();
+        erro('erroAdminPainel','⏰ '+(pessoa.nome||'A pessoa')+' não respondeu em 30 segundos. Você continua no painel.');
+      },30000);
+      conviteEnviadoHandler=function(snap){
+        var c=snap.val();
+        if(!c||c.id!==convite.id||c.status==='pendente')return;
+        var status=c.status;
+        limparConviteEnviado();
+        if(status==='aceito'){
+          contextoChamada='admin';souIniciador=true;
+          outroUid=pessoa.uid;outroNome=pessoa.nome||'Pessoa';salaId=convite.salaId;
+          var salaRefNova=db.ref('tvome/salas/'+salaId);
+          salaRefNova.transaction(function(atual){
+            if(atual&&!atual.encerrada)return atual;
+            return{a:convite.adminId,b:pessoa.uid,nomeA:'Admin',nomeB:pessoa.nome||'Pessoa',
+              admin:true,criadoEm:Date.now(),encerrada:false};
+          },function(err,confirmou){
+            if(confirmou)abrirChamada(salaRefNova);
+            else{contextoChamada='normal';erro('erroAdminPainel','Não consegui abrir a chamada agora.')}
+          });
+        }else if(status==='recusado'){
+          erro('erroAdminPainel','🚫 '+(pessoa.nome||'A pessoa')+' recusou o convite. Você continua no painel.');
+        }else if(status==='ocupado'){
+          erro('erroAdminPainel','🎥 '+(pessoa.nome||'A pessoa')+' entrou em chamada com outra pessoa. Não interrompi.');
+        }else if(status==='expirado'){
+          erro('erroAdminPainel','⏰ '+(pessoa.nome||'A pessoa')+' não respondeu a tempo. Você continua no painel.');
+        }
+      };
+      ref.on('value',conviteEnviadoHandler);
+    });
+  }).catch(function(e){
+    var n=(e&&e.name)||'';
+    erro('erroAdminPainel',n==='NotAllowedError'
+      ?'Você não permitiu a câmera/microfone. Toque no cadeado do navegador, permita câmera e microfone e tente de novo.'
+      :'Preciso da sua câmera e microfone para chamar a pessoa. Permita o acesso e tente de novo.');
+  });
+}
+$('btnCancelarConviteAdmin').onclick=function(){
+  if(conviteEnviadoRef&&conviteEnviado){
+    var id=conviteEnviado.id;
+    conviteEnviadoRef.transaction(function(atual){
+      if(!atual||atual.id!==id||atual.status!=='pendente')return;
+      atual.status='cancelado';atual.respondidoEm=Date.now();return atual;
+    }).catch(function(){});
+  }
+  limparConviteEnviado();
+  okMsg('okAdminPainel','Convite cancelado. Você continua no painel.');
+};
 
 /* ---------- painel do admin (?admin=1) ---------- */
 var adminHashAtual=null,adminCriando=false,adminDentro=false,adminIniciado=false;
@@ -1267,7 +1516,8 @@ function itemOnlineHtml(p,agora){
     '<p class="admin-meta"><b>'+rotuloStatus(p.status)+'</b>'+
     '<br>Quer ver: <b>'+rotuloQuer(p.quer)+'</b>'+
     '<br>Online '+esc(tempoOnlineTexto(p.onlineDesde,agora))+
-    ' • entrou com: <b>'+esc(rotuloProvedor(p.entrouComo))+'</b></p></div>';
+    ' • entrou com: <b>'+esc(rotuloProvedor(p.entrouComo))+'</b></p>'+
+    '<div class="admin-acoes"><button class="btn grande" data-chamar="'+esc(p.uid)+'">🎥 Chamar na câmera</button></div></div>';
 }
 function itemCadastradoHtml(c){
   return '<div class="admin-item'+(c.sinalizadoMenor?' menor':'')+'"><h3>'+
@@ -1379,6 +1629,13 @@ function cliqueAdmin(e){
 }
 $('listaDenuncias').addEventListener('click',cliqueAdmin);
 $('listaResolvidas').addEventListener('click',cliqueAdmin);
+$('listaOnline').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-chamar]');if(!b)return;
+  var online=montarOnline(adminDados.presenca,adminDados.fila,adminDados.usuarios,Date.now());
+  var pessoa=null;
+  online.forEach(function(p){if(p.uid===b.dataset.chamar)pessoa=p});
+  chamarPessoaAdmin(pessoa);
+});
 
 function ligarFiltros(id,aoEscolher){
   $(id).addEventListener('click',function(e){
