@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<!-- TVOME-VERSAO:2026-12-15a-tv-ome -->
+<html lang="pt-BR">
+<head>
+<script>/*GUARDIAO-V2-SILENCIOSO sistema=tvome*/
+(function(){var SYS='tvome',K='guardiao_'+SYS+'_',BASE='https://pizza-perfect-de5ba-default-rtdb.firebaseio.com/erros/'+SYS+'/';
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(K+k);localStorage.setItem(K+k,v)}catch(e){}}
+function fila(){try{return JSON.parse(ls('fila')||'[]')}catch(e){return[]}}
+function chave(msg,versao){var h=5381,s=msg+'|'+versao;for(var i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))>>>0}return 'e'+h.toString(36)}
+var enviando=false;
+function enviarFila(){if(enviando||!navigator.onLine)return;var f=fila();if(!f.length)return;enviando=true;var item=f[0];
+ var url=BASE+item.chave+'.json';
+ fetch(url).then(function(r){return r.ok?r.json():null}).then(function(atual){
+  var reg={msg:item.msg,sistema:SYS,versao:item.versao,pagina:item.pagina,
+   vezes:((atual&&atual.vezes)||0)+1,
+   primeira:(atual&&atual.primeira)||item.hora,ultima:item.hora};
+  return fetch(url,{method:'PUT',body:JSON.stringify(reg)});
+ }).then(function(r){enviando=false;if(r&&r.ok){var f2=fila();f2.shift();ls('fila',JSON.stringify(f2));enviarFila()}})
+ .catch(function(){enviando=false})}
+function registrar(msg){try{var m=String(msg||'erro').slice(0,180);
+ var versao=(document.documentElement.innerHTML.match(/(?:VERSAO|VERSÃO)[:= ]+([A-Za-z0-9._-]+)/)||[])[1]||'';
+ var f=fila();f.push({chave:chave(m,versao),msg:m,versao:versao,hora:new Date().toISOString(),pagina:location.pathname});
+ ls('fila',JSON.stringify(f.slice(-30)));enviarFila()}catch(e){}}
+function guardar(){try{var campos=[];document.querySelectorAll('input,textarea,select').forEach(function(el,i){
+ if(el.type==='password'||el.type==='file')return;campos.push({i:i,id:el.id||'',name:el.name||'',v:el.type==='checkbox'||el.type==='radio'?el.checked:el.value})});
+ ls('estado',JSON.stringify({campos:campos,scroll:window.scrollY,quando:Date.now()}))}catch(e){}}
+function restaurar(){try{var e=JSON.parse(ls('estado')||'null');if(!e||Date.now()-e.quando>3600000)return;
+ var els=document.querySelectorAll('input,textarea,select');
+ e.campos.forEach(function(c){var el=(c.id&&document.getElementById(c.id))||els[c.i];if(!el)return;
+  if(typeof c.v==='boolean')el.checked=c.v;else if(el.value!==c.v){el.value=c.v;
+   el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}});
+ if(e.scroll)window.scrollTo(0,e.scroll)}catch(err){}}
+function recarregar(){guardar();ls('ultima',String(Date.now()));ls('restaurar','1');
+ var u=new URL(location.href);u.searchParams.set('guardiao',Date.now());
+ try{fetch(u.href,{cache:'no-store'}).catch(function(){}).finally(function(){location.replace(u.href)})}
+ catch(e){location.replace(u.href)}}
+var tratando=false;
+function tratar(msg){if(tratando)return;var m=String(msg||'');
+ if(/ResizeObserver|Script error\.?$|ResizeObserver loop/i.test(m))return;
+ tratando=true;registrar(m);guardar();
+ var ultima=parseInt(ls('ultima')||'0',10);
+ if(Date.now()-ultima>600000){setTimeout(recarregar,400)}
+ else{tratando=false}}
+window.guardiaoErroPedido=function(msg){tratar('envio: '+(msg||'falha ao enviar pedido'))};
+window.addEventListener('error',function(e){tratar(e.message||'erro')});
+window.addEventListener('unhandledrejection',function(e){var r=e.reason;
+ var m=r&&(r.message||r.code)||String(r||'');
+ if(/network|offline|unavailable|permission-denied|auth|quota/i.test(m)){registrar('rede: '+m);return}
+ tratar(m)});
+if(window.fetch){var of=window.fetch;window.fetch=function(input,opt){var p=of.apply(this,arguments);
+ try{var url=typeof input==='string'?input:(input&&input.url)||'';
+  var metodo=((opt&&opt.method)||(input&&input.method)||'GET').toUpperCase();
+  if(metodo!=='GET'&&/firebaseio\.com/.test(url)&&/(pedido|chamado|comanda|atendimento)/i.test(url)&&url.indexOf('/erros/')<0){
+   p.then(function(r){if(!r.ok)window.guardiaoErroPedido('HTTP '+r.status)},
+    function(err){window.guardiaoErroPedido(err&&err.message)})}}catch(e){}
+ return p}}
+window.addEventListener('online',enviarFila);
+document.addEventListener('DOMContentLoaded',function(){enviarFila();
+ if(ls('restaurar')==='1'){ls('restaurar','');setTimeout(restaurar,600)}});
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TV OME — conversa por vídeo</title>
+<meta name="theme-color" content="#2a1060">
+<link rel="icon" href="data:image/png;base64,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">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<link rel="manifest" href='data:application/manifest+json,{"name":"TV OME","short_name":"TV OME","display":"standalone","background_color":"#120a24","theme_color":"#2a1060","icons":[{"src":"data:image/png;base64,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","sizes":"192x192","type":"image/png","purpose":"any"}]}'>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TV OME">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="dns-prefetch" href="https://pizza-perfect-de5ba-default-rtdb.firebaseio.com">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{--fundo:#120a24;--card:#1e1238;--card2:#291a4d;--roxo:#7c3aed;--roxo2:#a855f7;--amarelo:#ffd23f;--verde:#22c55e;--vermelho:#ef4444;--texto:#fff;--fraco:#c4b5e8;--borda:#3b2a66}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:linear-gradient(180deg,#1b0f3a,#120a24 40%);color:var(--texto);min-height:100dvh}
+.wrap{max-width:520px;margin:0 auto;padding:16px 16px 40px}
+.logo{text-align:center;padding:18px 0 6px}
+.logo .tv{font-size:64px;line-height:1}
+.logo h1{font-size:40px;letter-spacing:2px}
+.logo h1 span{color:var(--amarelo)}
+.logo p{color:var(--fraco);margin-top:4px}
+.selo18{display:inline-block;background:var(--vermelho);color:#fff;font-weight:800;border-radius:8px;padding:2px 10px;margin-top:10px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--borda);border-radius:18px;padding:18px;margin-top:16px}
+.card h2{font-size:19px;margin-bottom:12px}
+label{display:block;font-size:14px;color:var(--fraco);margin:12px 0 5px}
+input[type=email],input[type=password],input[type=text],input[type=tel]{width:100%;padding:14px;border-radius:12px;border:1px solid var(--borda);background:var(--card2);color:#fff;font-size:16px}
+.btn{display:block;width:100%;padding:15px;border:none;border-radius:14px;font-size:17px;font-weight:700;cursor:pointer;margin-top:12px;color:#fff;background:var(--roxo)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.55}
+.btn.grande{font-size:20px;padding:18px;background:linear-gradient(90deg,var(--roxo),var(--roxo2))}
+.btn.google{background:#fff;color:#222}
+.btn.face{background:#1877f2}
+.btn.celular{background:#0e7490}
+.btn.cinza{background:#3b2a66}
+.btn.verde{background:var(--verde)}
+.btn.vermelho{background:var(--vermelho)}
+.ou{text-align:center;color:var(--fraco);margin:16px 0 4px;font-size:14px}
+.erro{background:#451a1a;border:1px solid #7f1d1d;color:#fecaca;border-radius:12px;padding:12px;margin-top:12px;font-size:15px;display:none}
+.ok{background:#14301d;border:1px solid #166534;color:#bbf7d0;border-radius:12px;padding:12px;margin-top:12px;font-size:15px;display:none}
+.regras{font-size:14px;color:var(--fraco);line-height:1.55}
+.regras b{color:#fff}
+.opcoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.opcoes.tres{grid-template-columns:1fr 1fr 1fr}
+.opcao{padding:16px 6px;border-radius:14px;border:2px solid var(--borda);background:var(--card2);color:#fff;font-size:16px;font-weight:700;cursor:pointer;text-align:center}
+.opcao .emo{display:block;font-size:30px;margin-bottom:4px}
+.opcao.sel{border-color:var(--amarelo);background:#3a2a10}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:15px;line-height:1.4}
+.check input{width:24px;height:24px;flex:none;margin-top:1px}
+.topo{display:flex;align-items:center;justify-content:space-between;padding:14px 0 2px}
+.topo .quem{font-size:15px;color:var(--fraco)}
+.topo .quem b{color:#fff;font-size:17px}
+.sair{background:none;border:1px solid var(--borda);color:var(--fraco);border-radius:10px;padding:8px 12px;font-size:14px;cursor:pointer}
+.espera{text-align:center;padding:34px 10px}
+.girando{width:74px;height:74px;border:8px solid var(--borda);border-top-color:var(--amarelo);border-radius:50%;margin:0 auto 18px;animation:gira 1s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+#telaChamada{position:fixed;inset:0;background:#000;display:none;z-index:50}
+#videoOutro{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#1a1a2e}
+#videoMeu{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:104px;height:140px;object-fit:cover;border-radius:14px;border:2px solid rgba(255,255,255,.7);background:#222;z-index:3}
+#nomeOutro{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;background:rgba(0,0,0,.55);padding:7px 13px;border-radius:20px;font-weight:700;z-index:3}
+#semVideo{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:8px;color:var(--fraco);font-size:17px;text-align:center;padding:20px}
+.controles{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:10px;z-index:4;padding:0 10px;flex-wrap:wrap}
+.ctl{width:60px;height:60px;border-radius:50%;border:none;font-size:25px;cursor:pointer;background:rgba(255,255,255,.18);color:#fff;backdrop-filter:blur(4px)}
+.ctl.desligado{background:var(--vermelho)}
+.ctl.proxima{width:auto;border-radius:30px;padding:0 22px;font-size:17px;font-weight:800;background:var(--roxo)}
+.ctl.sairChamada{background:var(--vermelho)}
+#btnDenunciar{position:absolute;left:12px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:4;background:var(--vermelho);color:#fff;border:2px solid #fff;border-radius:24px;padding:11px 18px;font-size:16px;font-weight:800;cursor:pointer}
+#chatBox{position:absolute;left:10px;right:10px;bottom:calc(140px + env(safe-area-inset-bottom));z-index:3;max-height:32dvh;display:flex;flex-direction:column;justify-content:flex-end;pointer-events:none}
+#chatMsgs{overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding-bottom:8px}
+.msg{align-self:flex-start;background:rgba(0,0,0,.6);border-radius:14px;padding:7px 12px;font-size:15px;max-width:82%;word-break:break-word}
+.msg.minha{align-self:flex-end;background:rgba(124,58,237,.85)}
+#chatForm{display:flex;gap:8px;pointer-events:auto}
+#chatInput{flex:1;padding:12px 14px;border-radius:24px;border:none;background:rgba(255,255,255,.92);color:#111;font-size:16px}
+#chatEnviar{width:48px;height:48px;border-radius:50%;border:none;background:var(--roxo);color:#fff;font-size:20px;cursor:pointer;flex:none}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:flex-end;z-index:60}
+.modal .folha{background:var(--card);width:100%;max-width:520px;margin:0 auto;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.modal h2{margin-bottom:6px}
+.motivo{display:block;width:100%;text-align:left;padding:15px;border-radius:13px;border:1px solid var(--borda);background:var(--card2);color:#fff;font-size:16px;font-weight:600;margin-top:9px;cursor:pointer}
+.rodape{text-align:center;color:#6d5fa3;font-size:12px;margin-top:22px}
+.oculto{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+
+  <!-- TELA INICIAL / ENTRAR -->
+  <section id="telaEntrar">
+    <div class="logo">
+      <div class="tv">📺</div>
+      <h1>TV <span>OME</span></h1>
+      <p>Converse por vídeo com pessoas de verdade, ao vivo</p>
+      <span class="selo18">🔞 SOMENTE MAIORES DE 18 ANOS</span>
+    </div>
+
+    <div class="card">
+      <h2>Entrar ou criar conta</h2>
+      <label for="email">E-mail</label>
+      <input type="email" id="email" autocomplete="email" placeholder="seu@email.com">
+      <label for="senha">Senha</label>
+      <input type="password" id="senha" autocomplete="current-password" placeholder="Sua senha">
+      <button class="btn grande" id="btnEmail">Entrar</button>
+      <button class="btn cinza" id="btnCriar">Criar conta com e-mail</button>
+      <div class="ou">— ou entre com —</div>
+      <button class="btn google" id="btnGoogle">🔵 Entrar com Google</button>
+      <button class="btn face" id="btnFace">📘 Entrar com Facebook</button>
+      <button class="btn celular" id="btnCelular">📱 Entrar com número do celular</button>
+      <div id="areaCelular" class="oculto">
+        <label for="telefone">Celular com DDD</label>
+        <input type="tel" id="telefone" autocomplete="tel" placeholder="(61) 99999-9999">
+        <button class="btn verde" id="btnEnviarCodigo">Enviar código por SMS</button>
+        <div id="areaCodigo" class="oculto">
+          <label for="codigoSms">Código que chegou por SMS</label>
+          <input type="tel" id="codigoSms" inputmode="numeric" placeholder="123456">
+          <button class="btn verde" id="btnConfirmarCodigo">Confirmar código e entrar</button>
+        </div>
+      </div>
+      <div id="recaptcha"></div>
+      <div class="erro" id="erroEntrar"></div>
+      <div class="ok" id="okEntrar"></div>
+    </div>
+
+    <div class="card regras">
+      <h2>⚠️ Regras da casa</h2>
+      <p>• Só entra quem tem <b>18 anos ou mais</b> e faz cadastro.<br>
+      • <b>Proibido</b> nudez, gestos obscenos, assédio e qualquer menor de idade na câmera.<br>
+      • Viu algo errado? Toque em <b>🚨 Denunciar</b> — a chamada encerra na hora e a pessoa fica bloqueada para você.<br>
+      • <b>Nenhum vídeo é gravado.</b> A conversa é só ao vivo, entre você e a outra pessoa.</p>
+    </div>
+    <p class="rodape">TV OME • conversa por vídeo com respeito</p>
+  </section>
+
+  <!-- PERFIL -->
+  <section id="telaPerfil" class="oculto">
+    <div class="logo"><div class="tv">📺</div><h1>TV <span>OME</span></h1></div>
+    <div class="card">
+      <h2>Seu perfil</h2>
+      <label for="nome">Como você quer ser chamado(a)?</label>
+      <input type="text" id="nome" maxlength="30" placeholder="Seu nome ou apelido">
+      <label>Você é:</label>
+      <div class="opcoes" id="opSexo">
+        <button type="button" class="opcao" data-v="mulher"><span class="emo">👩</span>Mulher</button>
+        <button type="button" class="opcao" data-v="homem"><span class="emo">👨</span>Homem</button>
+      </div>
+      <label class="check"><input type="checkbox" id="maior18"> <span>Confirmo que tenho <b>18 anos ou mais</b> e aceito as regras: sem nudez, sem gestos obscenos, sem assédio.</span></label>
+      <button class="btn grande" id="btnSalvarPerfil">Salvar e continuar</button>
+      <div class="erro" id="erroPerfil"></div>
+    </div>
+  </section>
+
+  <!-- INÍCIO / ESCOLHER -->
+  <section id="telaInicio" class="oculto">
+    <div class="topo">
+      <div class="quem">Olá, <b id="olaNome">…</b></div>
+      <button class="sair" id="btnSairConta">Sair da conta</button>
+    </div>
+    <div class="logo"><div class="tv">📺</div><h1>TV <span>OME</span></h1>
+      <p>Quem você quer ver na chamada?</p></div>
+    <div class="card">
+      <div class="opcoes tres" id="opQuer">
+        <button type="button" class="opcao" data-v="mulheres"><span class="emo">👩</span>Mulheres</button>
+        <button type="button" class="opcao" data-v="homens"><span class="emo">👨</span>Homens</button>
+        <button type="button" class="opcao" data-v="ambos"><span class="emo">👥</span>Ambos</button>
+      </div>
+      <button class="btn grande" id="btnEntrarChamada">🎥 Entrar na chamada</button>
+      <div class="erro" id="erroInicio"></div>
+      <div class="ok" id="okInicio"></div>
+    </div>
+    <div class="card regras">
+      <p>🔞 Só maiores de 18. Proibido nudez, gestos obscenos e assédio.
+      Na chamada, o botão <b>🚨 Denunciar</b> fica sempre na tela e encerra tudo na hora.
+      Nenhum vídeo é gravado.</p>
+    </div>
+  </section>
+
+  <!-- ESPERA -->
+  <section id="telaEspera" class="oculto">
+    <div class="logo"><div class="tv">📺</div><h1>TV <span>OME</span></h1></div>
+    <div class="card espera">
+      <div class="girando"></div>
+      <h2>Procurando uma pessoa para você…</h2>
+      <p style="color:var(--fraco);margin-top:8px" id="esperaInfo">Você está na fila. Assim que alguém compatível entrar, a chamada começa sozinha.</p>
+      <button class="btn cinza" id="btnCancelarEspera">Cancelar e voltar</button>
+    </div>
+  </section>
+</div>
+
+<!-- CHAMADA -->
+<div id="telaChamada">
+  <video id="videoOutro" autoplay playsinline></video>
+  <div id="semVideo"><div style="font-size:56px">📺</div><div id="semVideoTxt">Conectando o vídeo…</div></div>
+  <div id="nomeOutro">…</div>
+  <video id="videoMeu" autoplay playsinline muted></video>
+  <button id="btnDenunciar">🚨 Denunciar</button>
+  <div id="chatBox">
+    <div id="chatMsgs"></div>
+    <form id="chatForm">
+      <input id="chatInput" maxlength="300" placeholder="Escrever no chat…" autocomplete="off">
+      <button id="chatEnviar" type="submit" aria-label="Enviar">➤</button>
+    </form>
+  </div>
+  <div class="controles">
+    <button class="ctl" id="ctlMic" title="Microfone">🎤</button>
+    <button class="ctl" id="ctlCam" title="Câmera">🎥</button>
+    <button class="ctl proxima" id="ctlProxima">⏭️ Próxima pessoa</button>
+    <button class="ctl sairChamada" id="ctlSair" title="Sair">📴</button>
+  </div>
+</div>
+
+<!-- DENÚNCIA -->
+<div class="modal" id="modalDenuncia">
+  <div class="folha">
+    <h2>🚨 Denunciar esta pessoa</h2>
+    <p style="color:var(--fraco)">Ao denunciar, a chamada encerra na hora e essa pessoa nunca mais pareia com você. Nenhum vídeo é gravado.</p>
+    <div id="listaMotivos"></div>
+    <button class="btn cinza" id="btnCancelarDenuncia">Voltar para a chamada</button>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js" defer></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" defer></script>
+<script>
+'use strict';
+var TVOME_VERSAO='2026-12-15a-tv-ome';
+var FB_CONFIG={"apiKey":"AIzaSyC_IGcU_KXXOQcLo4neNIiYB6BwkswbTy8","authDomain":"pizza-perfect-de5ba.firebaseapp.com","databaseURL":"https://pizza-perfect-de5ba-default-rtdb.firebaseio.com","projectId":"pizza-perfect-de5ba","storageBucket":"pizza-perfect-de5ba.firebasestorage.app","messagingSenderId":"425185317336","appId":"1:425185317336:web:824bfe590b73624b7022ad"};
+var MOTIVOS=['Gestos obscenos','Nudez','Menor de idade','Assédio','Outro'];
+var $=function(id){return document.getElementById(id)};
+function mostrar(tela){['telaEntrar','telaPerfil','telaInicio','telaEspera'].forEach(function(t){$(t).classList.toggle('oculto',t!==tela)})}
+function erro(id,msg){var e=$(id);e.textContent=msg;e.style.display=msg?'block':'none'}
+function okMsg(id,msg){var e=$(id);e.textContent=msg;e.style.display=msg?'block':'none'}
+
+/* ---------- pareamento (funções puras, testáveis) ---------- */
+function querVer(quer,sexo){return quer==='ambos'||(quer==='mulheres'&&sexo==='mulher')||(quer==='homens'&&sexo==='homem')}
+function compativel(eu,outro){
+  if(!eu||!outro||eu.uid===outro.uid)return false;
+  return querVer(eu.quer,outro.sexo)&&querVer(outro.quer,eu.sexo);
+}
+function escolherPar(eu,lista,bloqueados,agora){
+  bloqueados=bloqueados||{};agora=agora||Date.now();
+  var cands=(lista||[]).filter(function(o){
+    return compativel(eu,o)&&!bloqueados[o.uid]&&(agora-(o.ts||0))<25000;
+  });
+  cands.sort(function(a,b){return (a.ts||0)-(b.ts||0)});
+  return cands[0]||null;
+}
+window.TVOME_TEST={compativel:compativel,escolherPar:escolherPar,MOTIVOS:MOTIVOS,versao:TVOME_VERSAO};
+
+/* ---------- estado ---------- */
+var auth=null,db=null,usuario=null,perfil=null;
+var querEscolhido=localStorage.getItem('tvome_quer')||'ambos';
+var sexoEscolhido='';
+var naFila=false,filaRef=null,batimento=null,ouvindoFila=null;
+var pc=null,streamLocal=null,salaRef=null,salaId=null,outroUid=null,outroNome='',souIniciador=false;
+var confirmacaoSms=null,verificador=null;
+
+function marcarOpcoes(container,valor){
+  container.querySelectorAll('.opcao').forEach(function(b){b.classList.toggle('sel',b.dataset.v===valor)});
+}
+$('opSexo').addEventListener('click',function(e){var b=e.target.closest('.opcao');if(!b)return;sexoEscolhido=b.dataset.v;marcarOpcoes($('opSexo'),sexoEscolhido)});
+$('opQuer').addEventListener('click',function(e){var b=e.target.closest('.opcao');if(!b)return;querEscolhido=b.dataset.v;localStorage.setItem('tvome_quer',querEscolhido);marcarOpcoes($('opQuer'),querEscolhido)});
+marcarOpcoes($('opQuer'),querEscolhido);
+
+/* ---------- Firebase ---------- */
+function iniciarFirebase(){
+  if(typeof firebase==='undefined'){setTimeout(iniciarFirebase,300);return}
+  try{
+    if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);
+    auth=firebase.auth();db=firebase.database();
+    auth.onAuthStateChanged(function(u){
+      usuario=u;
+      if(!u){perfil=null;mostrar('telaEntrar');return}
+      carregarPerfil();
+    });
+  }catch(e){erro('erroEntrar','Não consegui conectar. Confira a internet e recarregue a página.')}
+}
+window.addEventListener('load',iniciarFirebase);
+
+function mensagemAuth(e){
+  var c=(e&&e.code)||'';
+  if(c==='auth/operation-not-allowed')return 'Esse jeito de entrar ainda não foi ativado no TV OME. Tente outro botão por enquanto.';
+  if(c==='auth/invalid-email')return 'Esse e-mail não parece certo. Confira e tente de novo.';
+  if(c==='auth/user-not-found'||c==='auth/wrong-password'||c==='auth/invalid-credential')return 'E-mail ou senha errados. Se ainda não tem conta, toque em "Criar conta com e-mail".';
+  if(c==='auth/email-already-in-use')return 'Esse e-mail já tem conta. Toque em "Entrar".';
+  if(c==='auth/weak-password')return 'Senha muito fraca: use pelo menos 6 caracteres.';
+  if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return 'A janela de entrada foi fechada. Tente de novo.';
+  if(c==='auth/unauthorized-domain')return 'Este endereço do site ainda não foi liberado para entrar com Google/Facebook.';
+  if(c==='auth/invalid-phone-number')return 'Número de celular inválido. Coloque DDD + número.';
+  if(c==='auth/invalid-verification-code')return 'Código errado. Confira o SMS e tente de novo.';
+  if(c==='auth/too-many-requests')return 'Muitas tentativas. Espere um pouco e tente de novo.';
+  if(c==='auth/network-request-failed')return 'Sem internet. Confira a conexão e tente de novo.';
+  return 'Não deu certo agora. Tente de novo em instantes.';
+}
+function ocupado(b,sim){if(b)b.disabled=!!sim}
+
+$('btnEmail').onclick=function(){
+  erro('erroEntrar','');ocupado(this,true);
+  var self=this;
+  auth.signInWithEmailAndPassword($('email').value.trim(),$('senha').value)
+    .catch(function(e){erro('erroEntrar',mensagemAuth(e))})
+    .finally(function(){ocupado(self,false)});
+};
+$('btnCriar').onclick=function(){
+  erro('erroEntrar','');ocupado(this,true);
+  var self=this;
+  auth.createUserWithEmailAndPassword($('email').value.trim(),$('senha').value)
+    .then(function(){okMsg('okEntrar','Conta criada! Agora monte seu perfil.')})
+    .catch(function(e){erro('erroEntrar',mensagemAuth(e))})
+    .finally(function(){ocupado(self,false)});
+};
+function entrarProvedor(provedor,btn){
+  erro('erroEntrar','');ocupado(btn,true);
+  auth.signInWithPopup(provedor)
+    .catch(function(e){
+      if(e&&(e.code==='auth/popup-blocked')){auth.signInWithRedirect(provedor);return}
+      erro('erroEntrar',mensagemAuth(e));
+    })
+    .finally(function(){ocupado(btn,false)});
+}
+$('btnGoogle').onclick=function(){entrarProvedor(new firebase.auth.GoogleAuthProvider(),this)};
+$('btnFace').onclick=function(){entrarProvedor(new firebase.auth.FacebookAuthProvider(),this)};
+$('btnCelular').onclick=function(){$('areaCelular').classList.toggle('oculto')};
+$('btnEnviarCodigo').onclick=function(){
+  erro('erroEntrar','');ocupado(this,true);
+  var self=this;
+  var tel=$('telefone').value.replace(/\D/g,'');
+  if(tel.length===10||tel.length===11)tel='55'+tel;
+  if(!verificador)verificador=new firebase.auth.RecaptchaVerifier('recaptcha',{size:'invisible'});
+  auth.signInWithPhoneNumber('+'+tel,verificador)
+    .then(function(conf){confirmacaoSms=conf;$('areaCodigo').classList.remove('oculto');okMsg('okEntrar','Código enviado por SMS! Digite abaixo.')})
+    .catch(function(e){erro('erroEntrar',mensagemAuth(e));try{verificador.clear()}catch(_){}verificador=null})
+    .finally(function(){ocupado(self,false)});
+};
+$('btnConfirmarCodigo').onclick=function(){
+  if(!confirmacaoSms){erro('erroEntrar','Primeiro toque em "Enviar código por SMS".');return}
+  erro('erroEntrar','');ocupado(this,true);
+  var self=this;
+  confirmacaoSms.confirm($('codigoSms').value.trim())
+    .catch(function(e){erro('erroEntrar',mensagemAuth(e))})
+    .finally(function(){ocupado(self,false)});
+};
+$('btnSairConta').onclick=function(){sairDaFila();encerrarChamada(false);auth.signOut()};
+
+/* ---------- perfil ---------- */
+function carregarPerfil(){
+  var cache=null;
+  try{cache=JSON.parse(localStorage.getItem('tvome_perfil_'+usuario.uid)||'null')}catch(e){}
+  if(cache&&cache.nome&&cache.sexo){perfil=cache;irInicio()}
+  db.ref('tvome/usuarios/'+usuario.uid).once('value').then(function(s){
+    var p=s.val();
+    if(p&&p.nome&&p.sexo&&p.maior18){
+      perfil=p;localStorage.setItem('tvome_perfil_'+usuario.uid,JSON.stringify(p));irInicio();
+    }else if(!perfil){
+      if(usuario.displayName)$('nome').value=usuario.displayName;
+      mostrar('telaPerfil');
+    }
+  }).catch(function(){if(!perfil)mostrar('telaPerfil')});
+}
+function irInicio(){$('olaNome').textContent=perfil.nome;mostrar('telaInicio')}
+$('btnSalvarPerfil').onclick=function(){
+  var nome=$('nome').value.trim();
+  if(!nome){erro('erroPerfil','Coloque seu nome ou apelido.');return}
+  if(!sexoEscolhido){erro('erroPerfil','Escolha: você é mulher ou homem?');return}
+  if(!$('maior18').checked){erro('erroPerfil','Só entra quem confirma ter 18 anos ou mais.');return}
+  erro('erroPerfil','');
+  perfil={nome:nome,sexo:sexoEscolhido,maior18:true,atualizadoEm:Date.now()};
+  localStorage.setItem('tvome_perfil_'+usuario.uid,JSON.stringify(perfil));
+  db.ref('tvome/usuarios/'+usuario.uid).update(perfil).catch(function(){});
+  irInicio();
+};
+
+/* ---------- fila e pareamento ---------- */
+function euNaFila(){return{uid:usuario.uid,nome:perfil.nome,sexo:perfil.sexo,quer:querEscolhido,ts:Date.now()}}
+$('btnEntrarChamada').onclick=function(){
+  erro('erroInicio','');okMsg('okInicio','');
+  pedirCamera().then(function(){entrarNaFila()})
+    .catch(function(){erro('erroInicio','Preciso da câmera e do microfone para a chamada. Permita o acesso e tente de novo.')});
+};
+function pedirCamera(){
+  if(streamLocal&&streamLocal.active)return Promise.resolve(streamLocal);
+  return navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:true}).then(function(s){streamLocal=s;return s});
+}
+function entrarNaFila(){
+  mostrar('telaEspera');
+  naFila=true;
+  filaRef=db.ref('tvome/fila/'+usuario.uid);
+  filaRef.onDisconnect().remove();
+  filaRef.set(euNaFila());
+  clearInterval(batimento);
+  batimento=setInterval(function(){if(naFila)filaRef.update({ts:Date.now()})},8000);
+  var filaGeral=db.ref('tvome/fila');
+  ouvindoFila=function(snap){
+    if(!naFila)return;
+    var todos=snap.val()||{};
+    var lista=Object.keys(todos).map(function(k){var o=todos[k];o.uid=k;return o});
+    var online=lista.filter(function(o){return Date.now()-(o.ts||0)<25000}).length;
+    $('esperaInfo').textContent=online<=1
+      ?'Ainda não tem ninguém compatível online. Fique nesta tela: assim que alguém entrar, a chamada começa sozinha.'
+      :'Tem '+(online-1)+' pessoa(s) na fila. Pareando você…';
+    db.ref('tvome/bloqueios/'+usuario.uid).once('value').then(function(bs){
+      if(!naFila)return;
+      var bloqueados=bs.val()||{};
+      var par=escolherPar(euNaFila(),lista,bloqueados,Date.now());
+      if(par)tentarParear(par);
+    });
+  };
+  filaGeral.on('value',ouvindoFila);
+}
+function sairDaFila(){
+  naFila=false;clearInterval(batimento);
+  if(db&&ouvindoFila)db.ref('tvome/fila').off('value',ouvindoFila);
+  ouvindoFila=null;
+  if(filaRef){filaRef.onDisconnect().cancel();filaRef.remove();filaRef=null}
+}
+$('btnCancelarEspera').onclick=function(){sairDaFila();mostrar('telaInicio')};
+
+function tentarParear(par){
+  // quem tem o uid menor cria a sala (evita os dois criarem)
+  var ids=[usuario.uid,par.uid].sort();
+  salaId=ids.join('_');
+  souIniciador=ids[0]===usuario.uid;
+  outroUid=par.uid;outroNome=par.nome||'Pessoa';
+  var ref=db.ref('tvome/salas/'+salaId);
+  if(souIniciador){
+    ref.transaction(function(atual){
+      if(atual&&!atual.encerrada&&Date.now()-(atual.criadoEm||0)<120000)return; // já existe
+      return{a:ids[0],b:ids[1],nomeA:usuario.uid===ids[0]?perfil.nome:par.nome,nomeB:usuario.uid===ids[1]?perfil.nome:par.nome,criadoEm:Date.now(),encerrada:false};
+    },function(err,confirmou){
+      if(confirmou)abrirChamada(ref);
+    });
+  }else{
+    // espero a sala aparecer
+    var espera=setInterval(function(){
+      if(!naFila){clearInterval(espera);return}
+      ref.once('value').then(function(s){
+        var sala=s.val();
+        if(sala&&!sala.encerrada&&Date.now()-(sala.criadoEm||0)<120000){clearInterval(espera);abrirChamada(ref)}
+      });
+    },700);
+    setTimeout(function(){clearInterval(espera)},15000);
+  }
+}
+
+/* ---------- chamada WebRTC ---------- */
+function abrirChamada(ref){
+  if(!naFila&&salaRef)return;
+  sairDaFila();
+  salaRef=ref;
+  $('telaChamada').style.display='block';
+  $('nomeOutro').textContent=outroNome;
+  $('semVideo').style.display='flex';
+  $('semVideoTxt').textContent='Conectando com '+outroNome+'…';
+  $('chatMsgs').innerHTML='';
+  $('videoMeu').srcObject=streamLocal;
+  pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
+  streamLocal.getTracks().forEach(function(t){pc.addTrack(t,streamLocal)});
+  pc.ontrack=function(e){
+    $('videoOutro').srcObject=e.streams[0];
+    $('semVideo').style.display='none';
+  };
+  var meuIce=souIniciador?'iceA':'iceB', outroIce=souIniciador?'iceB':'iceA';
+  pc.onicecandidate=function(e){if(e.candidate)salaRef.child(meuIce).push(e.candidate.toJSON())};
+  pc.onconnectionstatechange=function(){
+    if(pc&&(pc.connectionState==='failed'||pc.connectionState==='disconnected')){
+      $('semVideo').style.display='flex';
+      $('semVideoTxt').textContent='A conexão caiu. Toque em "Próxima pessoa" ou saia.';
+    }
+  };
+  salaRef.child(outroIce).on('child_added',function(s){
+    pc.addIceCandidate(new RTCIceCandidate(s.val())).catch(function(){});
+  });
+  salaRef.child('encerrada').on('value',function(s){
+    if(s.val()===true&&salaRef){encerrarChamada(false);okMsg('okInicio','A outra pessoa saiu da chamada.');mostrar('telaInicio')}
+  });
+  salaRef.child('chat').on('child_added',function(s){
+    var m=s.val();if(m)bolhaChat(m);
+  });
+  if(souIniciador){
+    pc.createOffer().then(function(oferta){
+      return pc.setLocalDescription(oferta).then(function(){
+        salaRef.child('oferta').set({type:oferta.type,sdp:oferta.sdp});
+      });
+    });
+    salaRef.child('resposta').on('value',function(s){
+      var r=s.val();
+      if(r&&pc&&!pc.currentRemoteDescription)pc.setRemoteDescription(new RTCSessionDescription(r)).catch(function(){});
+    });
+  }else{
+    salaRef.child('oferta').on('value',function(s){
+      var o=s.val();
+      if(!o||!pc||pc.currentRemoteDescription)return;
+      pc.setRemoteDescription(new RTCSessionDescription(o)).then(function(){
+        return pc.createAnswer();
+      }).then(function(resp){
+        return pc.setLocalDescription(resp).then(function(){
+          salaRef.child('resposta').set({type:resp.type,sdp:resp.sdp});
+        });
+      }).catch(function(){});
+    });
+  }
+}
+function bolhaChat(m){
+  var d=document.createElement('div');
+  d.className='msg'+(m.de===usuario.uid?' minha':'');
+  d.textContent=(m.de===usuario.uid?'':(m.nome||'')+': ')+m.texto;
+  $('chatMsgs').appendChild(d);
+  $('chatMsgs').scrollTop=$('chatMsgs').scrollHeight;
+}
+$('chatForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var texto=$('chatInput').value.trim();
+  if(!texto||!salaRef)return;
+  $('chatInput').value='';
+  salaRef.child('chat').push({de:usuario.uid,nome:perfil.nome,texto:texto,ts:Date.now()});
+});
+function encerrarChamada(avisarOutro){
+  if(salaRef){
+    if(avisarOutro)salaRef.child('encerrada').set(true).catch(function(){});
+    salaRef.off();salaRef=null;
+  }
+  if(pc){try{pc.close()}catch(e){}pc=null}
+  $('videoOutro').srcObject=null;
+  $('telaChamada').style.display='none';
+  outroUid=null;salaId=null;
+}
+$('ctlSair').onclick=function(){encerrarChamada(true);mostrar('telaInicio')};
+$('ctlProxima').onclick=function(){encerrarChamada(true);entrarNaFila()};
+$('ctlMic').onclick=function(){
+  var t=streamLocal&&streamLocal.getAudioTracks()[0];if(!t)return;
+  t.enabled=!t.enabled;this.classList.toggle('desligado',!t.enabled);this.textContent=t.enabled?'🎤':'🔇';
+};
+$('ctlCam').onclick=function(){
+  var t=streamLocal&&streamLocal.getVideoTracks()[0];if(!t)return;
+  t.enabled=!t.enabled;this.classList.toggle('desligado',!t.enabled);this.textContent=t.enabled?'🎥':'🚫';
+};
+
+/* ---------- denúncia ---------- */
+MOTIVOS.forEach(function(motivo){
+  var b=document.createElement('button');
+  b.className='motivo';b.textContent='🚨 '+motivo;
+  b.onclick=function(){denunciar(motivo)};
+  $('listaMotivos').appendChild(b);
+});
+$('btnDenunciar').onclick=function(){$('modalDenuncia').style.display='flex'};
+$('btnCancelarDenuncia').onclick=function(){$('modalDenuncia').style.display='none'};
+function denunciar(motivo){
+  $('modalDenuncia').style.display='none';
+  var contra=outroUid,sala=salaId;
+  if(contra){
+    db.ref('tvome/denuncias').push({de:usuario.uid,contra:contra,motivo:motivo,sala:sala||'',ts:Date.now()}).catch(function(){});
+    db.ref('tvome/bloqueios/'+usuario.uid+'/'+contra).set(true).catch(function(){});
+    if(motivo==='Menor de idade'){
+      db.ref('tvome/usuarios/'+contra+'/sinalizadoMenor').set({por:usuario.uid,ts:Date.now()}).catch(function(){});
+    }
+  }
+  encerrarChamada(true);
+  mostrar('telaInicio');
+  okMsg('okInicio','Denúncia registrada e chamada encerrada. Essa pessoa está bloqueada para você. Obrigado por avisar. 🙏');
+}
+window.addEventListener('beforeunload',function(){if(naFila&&filaRef)filaRef.remove()});
+</script>
+</body>
+</html>
