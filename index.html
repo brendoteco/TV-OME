@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- TVOME-VERSAO:2026-12-15f-icone-atalho -->
+<!-- TVOME-VERSAO:2026-12-15g-painel-completo -->
 <html lang="pt-BR">
 <head>
 <script>/*GUARDIAO-V2-SILENCIOSO sistema=tvome*/
@@ -148,6 +148,19 @@ input[type=email],input[type=password],input[type=text],input[type=tel]{width:10
 .tag.cinza{background:#3b2a66;color:var(--fraco)}
 .admin-acoes{display:flex;gap:8px;margin-top:10px}
 .admin-acoes .btn{margin-top:0;flex:1;padding:12px;font-size:15px}
+.admin-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.admin-stat{background:var(--card2);border:1px solid var(--borda);border-radius:14px;padding:12px 6px;text-align:center}
+.admin-stat b{display:block;font-size:28px;line-height:1.1}
+.admin-stat span{color:var(--fraco);font-size:13px;font-weight:700}
+.admin-filtros{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.admin-filtros button{flex:1;padding:11px 6px;border-radius:12px;border:2px solid var(--borda);background:var(--card2);color:#fff;font-size:14px;font-weight:800;cursor:pointer}
+.admin-filtros button.sel{border-color:var(--amarelo);background:#3a2a10}
+.ponto{display:inline-block;width:10px;height:10px;border-radius:50%;background:#22c55e;margin-right:6px}
+.config-linha{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid var(--borda)}
+.config-linha b{font-size:16px}.config-linha p{color:var(--fraco);font-size:14px;line-height:1.45;margin-top:2px}
+.config-linha input[type=checkbox]{width:30px;height:30px;flex:none;accent-color:var(--verde)}
+.aviso-publico{background:#3a2a10;border:1px solid var(--amarelo);color:#fde68a;border-radius:12px;padding:12px;margin-top:12px;font-size:15px;line-height:1.5;display:none}
+textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda);background:var(--card2);color:#fff;font-size:16px;font-family:inherit;resize:vertical}
 .rodape{text-align:center;color:#6d5fa3;font-size:12px;margin-top:22px}
 .oculto{display:none!important}
 </style>
@@ -164,6 +177,7 @@ input[type=email],input[type=password],input[type=text],input[type=tel]{width:10
       <span class="selo18">🔞 SOMENTE MAIORES DE 18 ANOS</span>
     </div>
 
+    <div class="aviso-publico" id="avisoPublico"></div>
     <div class="card">
       <h2>Entrar ou criar conta</h2>
       <label for="email">E-mail</label>
@@ -227,6 +241,7 @@ input[type=email],input[type=password],input[type=text],input[type=tel]{width:10
     </div>
     <div class="logo"><div class="tv">📺</div><h1>TV <span>OME</span></h1>
       <p>Quem você quer ver na chamada?</p></div>
+    <div class="aviso-publico" id="avisoInicio"></div>
     <div class="card">
       <div class="opcoes tres" id="opQuer">
         <button type="button" class="opcao" data-v="mulheres"><span class="emo">👩</span>Mulheres</button>
@@ -257,7 +272,7 @@ input[type=email],input[type=password],input[type=text],input[type=tel]{width:10
   <!-- PAINEL DO ADMIN (só por ?admin=1, sem botão para usuário comum) -->
   <section id="telaAdmin" class="oculto">
     <div class="logo"><div class="tv">📺</div><h1>TV <span>OME</span></h1>
-      <p>Painel de moderação do admin</p></div>
+      <p>Painel completo do admin</p></div>
     <div class="card" id="adminAcesso">
       <h2 id="adminTitulo">🔑 Painel do admin</h2>
       <div class="admin-aviso oculto" id="adminAvisoPrimeiro">⚠️ <b>Atenção: quem entrar primeiro aqui cria a senha do admin.</b> Bruno, crie a sua senha antes de divulgar este link do painel (<b>?admin=1</b>) para qualquer pessoa. Depois de criada, só entra quem souber a senha.</div>
@@ -277,10 +292,47 @@ input[type=email],input[type=password],input[type=text],input[type=tel]{width:10
           <h2 style="margin:0">🛡️ Moderação</h2>
           <button class="sair" id="btnAdminSair">Sair do painel</button>
         </div>
-        <p class="admin-meta">Quem denuncia não vê mais aquela pessoa — o bloqueio é só entre os dois. Para as outras pessoas, ela continua podendo aparecer. Aqui você só acompanha as denúncias e marca como resolvida; <b>ninguém é banido geral</b>.</p>
+        <p class="admin-meta">Quem denuncia não vê mais aquela pessoa — o bloqueio é só entre os dois. Para as outras pessoas, ela continua podendo aparecer. Aqui você acompanha tudo e marca denúncias como resolvidas; <b>ninguém é banido geral</b>.</p>
+        <p class="admin-meta">👁️ Você vê <b>presença e atividade</b>: quem está online, homem ou mulher, esperando na fila ou em chamada. Você <b>não vê o vídeo nem a conversa</b> das pessoas — vídeo não é gravado nem transmitido para o admin. A pessoa não sabe que você está vendo este painel.</p>
+        <div class="admin-stats" id="adminStats"></div>
         <p class="admin-meta" id="adminResumo">Carregando denúncias…</p>
         <div class="erro" id="erroAdminPainel"></div>
         <div class="ok" id="okAdminPainel"></div>
+      </div>
+      <div class="card">
+        <h2>🟢 Quem está online agora</h2>
+        <div class="admin-filtros" id="filtrosOnline">
+          <button type="button" data-f="todos" class="sel">Todos</button>
+          <button type="button" data-f="mulher">👩 Mulheres</button>
+          <button type="button" data-f="homem">👨 Homens</button>
+          <button type="button" data-f="fila">⏳ Na fila</button>
+          <button type="button" data-f="chamada">🎥 Em chamada</button>
+        </div>
+        <div id="listaOnline"><p class="admin-meta">Carregando…</p></div>
+      </div>
+      <div class="card">
+        <h2>👥 Todos os cadastrados</h2>
+        <label for="buscaCadastrado">Buscar por nome</label>
+        <input type="text" id="buscaCadastrado" placeholder="Digite um nome…">
+        <div class="admin-filtros" id="filtrosCadastrados">
+          <button type="button" data-f="todos" class="sel">Todos</button>
+          <button type="button" data-f="mulher">👩 Mulheres</button>
+          <button type="button" data-f="homem">👨 Homens</button>
+          <button type="button" data-f="online">🟢 Online</button>
+        </div>
+        <div id="listaCadastrados"><p class="admin-meta">Carregando…</p></div>
+      </div>
+      <div class="card">
+        <h2>⚙️ Configurações do TV OME</h2>
+        <p class="admin-meta">Vale para todo mundo, ao vivo, assim que salvar.</p>
+        <div class="config-linha"><div><b>Cadastro novo</b><p>Ligado: pessoa nova consegue criar conta. Desligado: só entra quem já tem cadastro.</p></div><input type="checkbox" id="cfgCadastro" checked></div>
+        <div class="config-linha"><div><b>Entrar com celular (SMS)</b><p>Mostra ou esconde o botão de entrar com número do celular.</p></div><input type="checkbox" id="cfgCelular" checked></div>
+        <div class="config-linha"><div><b>Chamadas ligadas</b><p>Desligado: ninguém entra na fila para chamada nova. Quem já está em chamada não é cortado.</p></div><input type="checkbox" id="cfgChamadas" checked></div>
+        <label for="cfgAviso">Mensagem de aviso na tela inicial</label>
+        <textarea id="cfgAviso" rows="3" maxlength="240" placeholder="Ex.: Hoje tem muita gente online, entra aí! (deixe vazio para não mostrar nada)"></textarea>
+        <button class="btn grande" id="btnSalvarConfig">Salvar configurações</button>
+        <div class="erro" id="erroConfig"></div>
+        <div class="ok" id="okConfig"></div>
       </div>
       <div class="card">
         <h2>🚨 Denúncias por pessoa</h2>
@@ -290,7 +342,7 @@ input[type=email],input[type=password],input[type=text],input[type=tel]{width:10
         <h2>✅ Resolvidas</h2>
         <div id="listaResolvidas"><p class="admin-meta">Carregando…</p></div>
       </div>
-      <p class="rodape">TV OME • painel de moderação</p>
+      <p class="rodape">TV OME • painel completo do admin</p>
     </div>
   </section>
 </div>
@@ -343,7 +395,7 @@ input[type=email],input[type=password],input[type=text],input[type=tel]{width:10
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" defer></script>
 <script>
 'use strict';
-var TVOME_VERSAO='2026-12-15f-icone-atalho';
+var TVOME_VERSAO='2026-12-15g-painel-completo';
 var FB_CONFIG={"apiKey":"AIzaSyC_IGcU_KXXOQcLo4neNIiYB6BwkswbTy8","authDomain":"pizza-perfect-de5ba.firebaseapp.com","databaseURL":"https://pizza-perfect-de5ba-default-rtdb.firebaseio.com","projectId":"pizza-perfect-de5ba","storageBucket":"pizza-perfect-de5ba.firebasestorage.app","messagingSenderId":"425185317336","appId":"1:425185317336:web:824bfe590b73624b7022ad"};
 var MOTIVOS=['Gestos obscenos','Nudez','Menor de idade','Assédio','Outro'];
 var $=function(id){return document.getElementById(id)};
@@ -433,9 +485,92 @@ function hashSenhaAdmin(senha){
     }).join('');
   });
 }
+/* ---------- painel completo: presença, cadastrados e configurações (puras) ---------- */
+function normalizarConfig(c){
+  c=c||{};
+  return{cadastroNovo:c.cadastroNovo!==false,loginCelular:c.loginCelular!==false,
+    chamadas:c.chamadas!==false,aviso:String(c.aviso||'').slice(0,240)};
+}
+function rotuloProvedor(p){
+  return p==='google.com'?'Google':p==='facebook.com'?'Facebook':p==='phone'?'Celular (SMS)':
+    (p==='password'||p==='E-mail')?'E-mail':(p||'não informado');
+}
+function rotuloStatus(st){
+  return st==='fila'?'⏳ Esperando na fila':st==='chamada'?'🎥 Em chamada':'🟢 Só entrou (online)';
+}
+function rotuloQuer(q){
+  return q==='mulheres'?'👩 Mulheres':q==='homens'?'👨 Homens':'👥 Ambos';
+}
+function tempoOnlineTexto(desde,agora){
+  if(!desde)return 'agora';
+  var min=Math.max(0,Math.floor(((agora||Date.now())-desde)/60000));
+  if(min<1)return 'agora';
+  if(min<60)return 'há '+min+' min';
+  var h=Math.floor(min/60);
+  return 'há '+h+'h'+(min%60?(' '+(min%60)+'min'):'');
+}
+function montarOnline(presenca,fila,usuarios,agora){
+  presenca=presenca||{};fila=fila||{};usuarios=usuarios||{};agora=agora||Date.now();
+  var porUid={};
+  Object.keys(presenca).forEach(function(uid){
+    var p=presenca[uid]||{};
+    if(agora-(p.ts||0)>=40000)return; // sem batimento = saiu
+    var u=usuarios[uid]||{};
+    porUid[uid]={uid:uid,nome:p.nome||u.nome||'Sem nome no perfil',sexo:p.sexo||u.sexo||'',
+      status:p.status||'entrou',quer:p.quer||'',entrouComo:p.entrouComo||u.entrouComo||'',
+      onlineDesde:p.onlineDesde||p.ts||agora,ts:p.ts||0};
+  });
+  // quem esta na fila (inclusive versao antiga sem presenca) tambem esta online
+  Object.keys(fila).forEach(function(uid){
+    var f=fila[uid]||{};
+    if(agora-(f.ts||0)>=40000)return;
+    if(porUid[uid]){if(porUid[uid].status!=='chamada')porUid[uid].status='fila';return}
+    var u=usuarios[uid]||{};
+    porUid[uid]={uid:uid,nome:f.nome||u.nome||'Sem nome no perfil',sexo:f.sexo||u.sexo||'',
+      status:'fila',quer:f.quer||'',entrouComo:u.entrouComo||'',
+      onlineDesde:f.entrouEm||f.ts||agora,ts:f.ts||0};
+  });
+  var lista=Object.keys(porUid).map(function(uid){return porUid[uid]});
+  var ordem={chamada:0,fila:1,entrou:2};
+  lista.sort(function(a,b){
+    if(ordem[a.status]!==ordem[b.status])return ordem[a.status]-ordem[b.status];
+    return (a.onlineDesde||0)-(b.onlineDesde||0);
+  });
+  return lista;
+}
+function resumoOnline(lista){
+  lista=lista||[];
+  return{total:lista.length,
+    homens:lista.filter(function(p){return p.sexo==='homem'}).length,
+    mulheres:lista.filter(function(p){return p.sexo==='mulher'}).length,
+    fila:lista.filter(function(p){return p.status==='fila'}).length,
+    chamada:lista.filter(function(p){return p.status==='chamada'}).length};
+}
+function listaCadastrados(usuarios,denuncias,onlineUids){
+  usuarios=usuarios||{};denuncias=denuncias||{};onlineUids=onlineUids||{};
+  var qtd={};
+  Object.keys(denuncias).forEach(function(id){
+    var d=denuncias[id];if(d&&d.contra)qtd[d.contra]=(qtd[d.contra]||0)+1;
+  });
+  return Object.keys(usuarios).filter(function(uid){
+    var u=usuarios[uid];return u&&(u.nome||u.sexo);
+  }).map(function(uid){
+    var u=usuarios[uid];
+    return{uid:uid,nome:u.nome||'Sem nome no perfil',sexo:u.sexo||'',
+      cadastroEm:u.criadoEm||u.atualizadoEm||0,entrouComo:u.entrouComo||'',
+      denuncias:qtd[uid]||0,online:!!onlineUids[uid],
+      sinalizadoMenor:!!u.sinalizadoMenor};
+  }).sort(function(a,b){
+    if(a.online!==b.online)return a.online?-1:1;
+    return (b.cadastroEm||0)-(a.cadastroEm||0);
+  });
+}
 window.TVOME_TEST={compativel:compativel,escolherPar:escolherPar,salaIdDe:salaIdDe,avaliarArrasto:avaliarArrasto,arrastoPermitido:arrastoPermitido,MOTIVOS:MOTIVOS,versao:TVOME_VERSAO,
   agruparDenuncias:agruparDenuncias,estaResolvida:estaResolvida,
-  formatarDataHora:formatarDataHora,hashSenhaAdmin:hashSenhaAdmin};
+  formatarDataHora:formatarDataHora,hashSenhaAdmin:hashSenhaAdmin,
+  normalizarConfig:normalizarConfig,rotuloProvedor:rotuloProvedor,rotuloStatus:rotuloStatus,
+  rotuloQuer:rotuloQuer,tempoOnlineTexto:tempoOnlineTexto,montarOnline:montarOnline,
+  resumoOnline:resumoOnline,listaCadastrados:listaCadastrados};
 
 /* ---------- estado ---------- */
 var auth=null,db=null,usuario=null,perfil=null;
@@ -447,12 +582,14 @@ var confirmacaoSms=null,verificador=null;
 var modoAdmin=/[?&]admin=1(?:&|$)/.test(location.search);
 var meuEntrouEm=0,pareando=false,esperaSalaTimer=null,ignorados={};
 var ouvintesSala=[],icePendentes=[],remotoStream=null,ultimaOfertaSdp='',ultimaRespostaSdp='',reinicioIceTentado=false;
+var configAtual=normalizarConfig(null);
+var presencaRef=null,presencaTimer=null,statusPresenca='entrou',onlineDesde=0;
 
 function marcarOpcoes(container,valor){
   container.querySelectorAll('.opcao').forEach(function(b){b.classList.toggle('sel',b.dataset.v===valor)});
 }
 $('opSexo').addEventListener('click',function(e){var b=e.target.closest('.opcao');if(!b)return;sexoEscolhido=b.dataset.v;marcarOpcoes($('opSexo'),sexoEscolhido)});
-$('opQuer').addEventListener('click',function(e){var b=e.target.closest('.opcao');if(!b)return;querEscolhido=b.dataset.v;localStorage.setItem('tvome_quer',querEscolhido);marcarOpcoes($('opQuer'),querEscolhido)});
+$('opQuer').addEventListener('click',function(e){var b=e.target.closest('.opcao');if(!b)return;querEscolhido=b.dataset.v;localStorage.setItem('tvome_quer',querEscolhido);marcarOpcoes($('opQuer'),querEscolhido);atualizarPresenca(statusPresenca)});
 marcarOpcoes($('opQuer'),querEscolhido);
 if(modoAdmin)mostrar('telaAdmin');
 
@@ -462,11 +599,12 @@ function iniciarFirebase(){
   try{
     if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);
     auth=firebase.auth();db=firebase.database();
+    ouvirConfig();
     auth.getRedirectResult().catch(function(e){erro('erroEntrar',mensagemAuth(e))});
     auth.onAuthStateChanged(function(u){
       usuario=u;
       if(modoAdmin){iniciarAdmin();return}
-      if(!u){perfil=null;mostrar('telaEntrar');return}
+      if(!u){perfil=null;pararPresenca();mostrar('telaEntrar');return}
       carregarPerfil();
     });
   }catch(e){erro('erroEntrar','Não consegui conectar. Confira a internet e recarregue a página.')}
@@ -500,7 +638,9 @@ ocupado(this,true);
     .finally(function(){ocupado(self,false)});
 };
 $('btnCriar').onclick=function(){
-  erro('erroEntrar','');  if(!authPronto())return;
+  erro('erroEntrar','');
+  if(!configAtual.cadastroNovo){erro('erroEntrar','O cadastro novo está desligado no momento. Quem já tem conta entra normalmente.');return}
+  if(!authPronto())return;
 ocupado(this,true);
   var self=this;
   auth.createUserWithEmailAndPassword($('email').value.trim(),$('senha').value)
@@ -519,9 +659,14 @@ function entrarProvedor(provedor,btn){
 }
 $('btnGoogle').onclick=function(){entrarProvedor(new firebase.auth.GoogleAuthProvider(),this)};
 $('btnFace').onclick=function(){entrarProvedor(new firebase.auth.FacebookAuthProvider(),this)};
-$('btnCelular').onclick=function(){$('areaCelular').classList.toggle('oculto')};
+$('btnCelular').onclick=function(){
+  if(!configAtual.loginCelular){erro('erroEntrar','Entrar com celular está desligado no momento. Use e-mail, Google ou Facebook.');return}
+  $('areaCelular').classList.toggle('oculto');
+};
 $('btnEnviarCodigo').onclick=function(){
-  erro('erroEntrar','');  if(!authPronto())return;
+  erro('erroEntrar','');
+  if(!configAtual.loginCelular){erro('erroEntrar','Entrar com celular está desligado no momento.');return}
+  if(!authPronto())return;
 ocupado(this,true);
   var self=this;
   var tel=$('telefone').value.replace(/\D/g,'');
@@ -541,7 +686,7 @@ $('btnConfirmarCodigo').onclick=function(){
     .catch(function(e){erro('erroEntrar',mensagemAuth(e))})
     .finally(function(){ocupado(self,false)});
 };
-$('btnSairConta').onclick=function(){sairDaFila();encerrarChamada(true);if(auth)auth.signOut()};
+$('btnSairConta').onclick=function(){sairDaFila();pararPresenca();encerrarChamada(true);if(auth)auth.signOut()};
 
 /* ---------- perfil ---------- */
 function carregarPerfil(){
@@ -551,30 +696,121 @@ function carregarPerfil(){
   db.ref('tvome/usuarios/'+usuario.uid).once('value').then(function(s){
     var p=s.val();
     if(p&&p.nome&&p.sexo&&p.maior18){
-      perfil=p;localStorage.setItem('tvome_perfil_'+usuario.uid,JSON.stringify(p));irInicio();
+      perfil=p;
+      if(!perfil.criadoEm||!perfil.entrouComo){
+        perfil.criadoEm=perfil.criadoEm||criacaoContaEm();
+        perfil.entrouComo=perfil.entrouComo||provedorAtual();
+        db.ref('tvome/usuarios/'+usuario.uid).update({criadoEm:perfil.criadoEm,entrouComo:perfil.entrouComo}).catch(function(){});
+      }
+      localStorage.setItem('tvome_perfil_'+usuario.uid,JSON.stringify(p));irInicio();
     }else if(!perfil){
-      if(usuario.displayName)$('nome').value=usuario.displayName;
-      mostrar('telaPerfil');
+      db.ref('tvome/config').once('value').then(function(cs){
+        if(normalizarConfig(cs.val()).cadastroNovo===false){
+          if(auth)auth.signOut();
+          mostrar('telaEntrar');
+          erro('erroEntrar','O cadastro novo está desligado no momento. Quem já tem conta entra normalmente.');
+          return;
+        }
+        if(usuario&&usuario.displayName)$('nome').value=usuario.displayName;
+        mostrar('telaPerfil');
+      }).catch(function(){mostrar('telaPerfil')});
     }
   }).catch(function(){if(!perfil)mostrar('telaPerfil')});
 }
-function irInicio(){$('olaNome').textContent=perfil.nome;mostrar('telaInicio')}
+function irInicio(){$('olaNome').textContent=perfil.nome;mostrar('telaInicio');iniciarPresenca()}
 $('btnSalvarPerfil').onclick=function(){
   var nome=$('nome').value.trim();
   if(!nome){erro('erroPerfil','Coloque seu nome ou apelido.');return}
   if(!sexoEscolhido){erro('erroPerfil','Escolha: você é mulher ou homem?');return}
   if(!$('maior18').checked){erro('erroPerfil','Só entra quem confirma ter 18 anos ou mais.');return}
   erro('erroPerfil','');
-  perfil={nome:nome,sexo:sexoEscolhido,maior18:true,atualizadoEm:Date.now()};
+  perfil={nome:nome,sexo:sexoEscolhido,maior18:true,atualizadoEm:Date.now(),
+    criadoEm:criacaoContaEm(),entrouComo:provedorAtual()};
   localStorage.setItem('tvome_perfil_'+usuario.uid,JSON.stringify(perfil));
   db.ref('tvome/usuarios/'+usuario.uid).update(perfil).catch(function(){});
   irInicio();
 };
 
+/* ---------- presença (quem está online) e configurações ao vivo ---------- */
+function provedorAtual(){
+  var pd=(usuario&&usuario.providerData&&usuario.providerData[0])||{};
+  return rotuloProvedor(pd.providerId||'');
+}
+function criacaoContaEm(){
+  var t=usuario&&usuario.metadata&&usuario.metadata.creationTime;
+  var n=t?Date.parse(t):0;
+  return n||Date.now();
+}
+function dadosPresenca(){
+  return{nome:perfil.nome,sexo:perfil.sexo,status:statusPresenca,quer:querEscolhido,
+    entrouComo:perfil.entrouComo||provedorAtual(),onlineDesde:onlineDesde,ts:Date.now()};
+}
+function iniciarPresenca(){
+  if(modoAdmin||!db||!usuario||!perfil)return; // admin vendo o painel nao aparece para ninguem
+  if(presencaRef){atualizarPresenca(statusPresenca);return}
+  onlineDesde=Date.now();statusPresenca='entrou';
+  presencaRef=db.ref('tvome/presenca/'+usuario.uid);
+  presencaRef.onDisconnect().remove();
+  presencaRef.set(dadosPresenca()).catch(function(){});
+  clearInterval(presencaTimer);
+  presencaTimer=setInterval(function(){
+    if(presencaRef)presencaRef.update({status:statusPresenca,quer:querEscolhido,ts:Date.now()}).catch(function(){});
+  },10000);
+}
+function atualizarPresenca(status){
+  statusPresenca=status||statusPresenca;
+  if(!presencaRef)return;
+  presencaRef.update({nome:perfil?perfil.nome:'',sexo:perfil?perfil.sexo:'',
+    status:statusPresenca,quer:querEscolhido,ts:Date.now()}).catch(function(){});
+}
+function pararPresenca(){
+  clearInterval(presencaTimer);presencaTimer=null;
+  if(presencaRef){
+    try{presencaRef.onDisconnect().cancel()}catch(e){}
+    presencaRef.remove().catch(function(){});
+    presencaRef=null;
+  }
+  statusPresenca='entrou';
+}
+function ouvirConfig(){
+  if(!db)return;
+  db.ref('tvome/config').on('value',function(s){
+    configAtual=normalizarConfig(s.val());
+    aplicarConfig();
+  },function(){});
+}
+function aplicarConfig(){
+  var aviso=configAtual.aviso.trim();
+  ['avisoPublico','avisoInicio'].forEach(function(id){
+    var el=$(id);if(!el)return;
+    el.textContent=aviso?'📢 '+aviso:'';
+    el.style.display=aviso?'block':'none';
+  });
+  $('btnCelular').style.display=configAtual.loginCelular?'':'none';
+  if(!configAtual.loginCelular)$('areaCelular').classList.add('oculto');
+  $('btnCriar').disabled=!configAtual.cadastroNovo;
+  $('btnCriar').textContent=configAtual.cadastroNovo?'Criar conta com e-mail':'Cadastro novo desligado';
+  $('btnEntrarChamada').disabled=!configAtual.chamadas;
+  $('btnEntrarChamada').textContent=configAtual.chamadas?'🎥 Entrar na chamada':'Chamadas desligadas no momento';
+  if(!configAtual.chamadas&&naFila){
+    sairDaFila();atualizarPresenca('entrou');mostrar('telaInicio');
+    erro('erroInicio','As chamadas foram desligadas no momento. Volte daqui a pouco.');
+  }
+  sincronizarConfigAdmin();
+}
+function sincronizarConfigAdmin(){
+  if(!adminDentro)return;
+  $('cfgCadastro').checked=configAtual.cadastroNovo;
+  $('cfgCelular').checked=configAtual.loginCelular;
+  $('cfgChamadas').checked=configAtual.chamadas;
+  if(document.activeElement!==$('cfgAviso'))$('cfgAviso').value=configAtual.aviso;
+}
+
 /* ---------- fila e pareamento ---------- */
 function euNaFila(){return{uid:usuario.uid,nome:perfil.nome,sexo:perfil.sexo,quer:querEscolhido,entrouEm:meuEntrouEm,ts:Date.now()}}
 $('btnEntrarChamada').onclick=function(){
   erro('erroInicio','');okMsg('okInicio','');
+  if(!configAtual.chamadas){erro('erroInicio','As chamadas estão desligadas no momento. Volte daqui a pouco.');return}
   pedirCamera().then(function(){entrarNaFila()})
     .catch(function(e){
       var n=(e&&e.name)||'';
@@ -591,6 +827,8 @@ function pedirCamera(){
 }
 function entrarNaFila(){
   if(naFila||pareando||salaRef)return;
+  if(!configAtual.chamadas){mostrar('telaInicio');erro('erroInicio','As chamadas estão desligadas no momento. Volte daqui a pouco.');return}
+  iniciarPresenca();atualizarPresenca('fila');
   mostrar('telaEspera');
   meuEntrouEm=Date.now();ignorados={};
   naFila=true;
@@ -630,7 +868,7 @@ function sairDaFila(){
   ouvindoFila=null;
   if(filaRef){filaRef.onDisconnect().cancel();filaRef.remove();filaRef=null}
 }
-$('btnCancelarEspera').onclick=function(){pareando=false;clearTimeout(esperaSalaTimer);sairDaFila();mostrar('telaInicio')};
+$('btnCancelarEspera').onclick=function(){pareando=false;clearTimeout(esperaSalaTimer);sairDaFila();atualizarPresenca('entrou');mostrar('telaInicio')};
 
 function tentarParear(par){
   if(pareando||salaRef||!naFila)return;
@@ -693,6 +931,7 @@ function abrirChamada(ref){
   pareando=false;clearTimeout(esperaSalaTimer);
   sairDaFila();
   salaRef=ref;ouvintesSala=[];icePendentes=[];remotoStream=null;
+  atualizarPresenca('chamada');
   ultimaOfertaSdp='';ultimaRespostaSdp='';reinicioIceTentado=false;
   salaRef.child('encerrada').onDisconnect().set(true); // fechou a aba, o outro fica sabendo
   $('telaChamada').style.display='block';
@@ -801,6 +1040,7 @@ function encerrarChamada(avisarOutro){
   if(typeof moverVideo==='function')moverVideo(0,false);
   $('telaChamada').style.display='none';
   outroUid=null;salaId=null;
+  atualizarPresenca('entrou');
 }
 $('ctlSair').onclick=function(){encerrarChamada(true);mostrar('telaInicio')};
 $('ctlProxima').onclick=function(){passarPessoa()};
@@ -894,8 +1134,9 @@ function reabrirDenuncias(uid){
 
 /* ---------- painel do admin (?admin=1) ---------- */
 var adminHashAtual=null,adminCriando=false,adminDentro=false,adminIniciado=false;
-var adminDados={denuncias:null,usuarios:{},resolvidas:{}};
-var adminItensPorUid={},adminOuvindo=[];
+var adminDados={denuncias:null,usuarios:{},resolvidas:{},presenca:{},fila:{}};
+var adminItensPorUid={},adminOuvindo=[],adminTimer=null;
+var filtroOnline='todos',filtroCadastrados='todos';
 var confirmAdminCallback=null;
 function iniciarAdmin(){
   if(adminIniciado||!db)return;
@@ -919,7 +1160,7 @@ function prepararAcessoAdmin(){
   $('adminSenha2Wrap').classList.toggle('oculto',!adminCriando);
   $('adminAcessoInfo').textContent=adminCriando
     ?'Primeira entrada no painel: crie a senha do admin. Só o código embaralhado dela (hash) fica salvo na nuvem — a senha em si nunca sai deste aparelho.'
-    :'Digite a senha do admin para ver as denúncias e marcar como resolvidas.';
+     :'Digite a senha do admin para ver quem está online, os cadastrados, as denúncias e as configurações.';
   $('btnAdminEntrar').textContent=adminCriando?'Criar senha e entrar':'Entrar no painel';
   $('btnAdminEntrar').disabled=false;
 }
@@ -964,9 +1205,13 @@ function entrarPainelAdmin(){
   $('adminAcesso').classList.add('oculto');
   $('adminPainel').classList.remove('oculto');
   ouvirDadosAdmin();
+  sincronizarConfigAdmin();
+  clearInterval(adminTimer);
+  adminTimer=setInterval(renderAdmin,15000); // tempos e presenca vencida atualizam sozinhos
 }
 $('btnAdminSair').onclick=function(){
   adminDentro=false;
+  clearInterval(adminTimer);adminTimer=null;
   try{localStorage.removeItem('tvome_admin_sessao')}catch(e){}
   adminOuvindo.forEach(function(o){o.ref.off('value',o.handler)});
   adminOuvindo=[];
@@ -976,7 +1221,8 @@ $('btnAdminSair').onclick=function(){
 };
 function ouvirDadosAdmin(){
   if(adminOuvindo.length)return;
-  [['denuncias','denuncias'],['usuarios','usuarios'],['resolvidas','denunciasResolvidas']].forEach(function(par){
+  [['denuncias','denuncias'],['usuarios','usuarios'],['resolvidas','denunciasResolvidas'],
+   ['presenca','presenca'],['fila','fila']].forEach(function(par){
     var ref=db.ref('tvome/'+par[1]);
     var handler=function(s){
       adminDados[par[0]]=s.val()||{};
@@ -1012,8 +1258,60 @@ function itemAdminHtml(it){
     (it.resolvida&&it.resolvidaEm?'<br>✅ Resolvida em '+esc(formatarDataHora(it.resolvidaEm)):'')+
     '<br><span style="font-size:12px">conta: '+esc(it.uid)+'</span></p>'+botoesAdmin(it)+'</div>';
 }
+function sexoTexto(sexo){
+  return sexo==='mulher'?'👩 Mulher':sexo==='homem'?'👨 Homem':'sexo não informado';
+}
+function itemOnlineHtml(p,agora){
+  return '<div class="admin-item"><h3><span class="ponto"></span>'+esc(p.nome)+
+    ' <span style="color:var(--fraco);font-size:14px">'+sexoTexto(p.sexo)+'</span></h3>'+
+    '<p class="admin-meta"><b>'+rotuloStatus(p.status)+'</b>'+
+    '<br>Quer ver: <b>'+rotuloQuer(p.quer)+'</b>'+
+    '<br>Online '+esc(tempoOnlineTexto(p.onlineDesde,agora))+
+    ' • entrou com: <b>'+esc(rotuloProvedor(p.entrouComo))+'</b></p></div>';
+}
+function itemCadastradoHtml(c){
+  return '<div class="admin-item'+(c.sinalizadoMenor?' menor':'')+'"><h3>'+
+    (c.online?'<span class="ponto"></span>':'')+esc(c.nome)+
+    ' <span style="color:var(--fraco);font-size:14px">'+sexoTexto(c.sexo)+'</span>'+
+    (c.online?'<span class="tag cinza">🟢 ONLINE</span>':'')+
+    (c.sinalizadoMenor?'<span class="tag vermelho">🔞 SINALIZADO MENOR</span>':'')+'</h3>'+
+    '<p class="admin-meta">Cadastro: <b>'+esc(c.cadastroEm?formatarDataHora(c.cadastroEm):'data desconhecida')+'</b>'+
+    '<br>Entrou com: <b>'+esc(rotuloProvedor(c.entrouComo))+'</b>'+
+    ' • Denúncias recebidas: <b>'+c.denuncias+'</b></p></div>';
+}
 function renderAdmin(){
   if(!adminDentro)return;
+  var agora=Date.now();
+  var online=montarOnline(adminDados.presenca,adminDados.fila,adminDados.usuarios,agora);
+  var r=resumoOnline(online);
+  $('adminStats').innerHTML=
+    '<div class="admin-stat"><b>'+r.total+'</b><span>🟢 Online agora</span></div>'+
+    '<div class="admin-stat"><b>'+r.mulheres+'</b><span>👩 Mulheres</span></div>'+
+    '<div class="admin-stat"><b>'+r.homens+'</b><span>👨 Homens</span></div>'+
+    '<div class="admin-stat"><b>'+r.fila+'</b><span>⏳ Na fila</span></div>'+
+    '<div class="admin-stat"><b>'+r.chamada+'</b><span>🎥 Em chamada</span></div>'+
+    '<div class="admin-stat"><b>'+listaCadastrados(adminDados.usuarios,{},{}).length+'</b><span>👥 Cadastrados</span></div>';
+  var onlineFiltrado=online.filter(function(p){
+    if(filtroOnline==='todos')return true;
+    if(filtroOnline==='mulher'||filtroOnline==='homem')return p.sexo===filtroOnline;
+    return p.status===filtroOnline;
+  });
+  $('listaOnline').innerHTML=onlineFiltrado.length
+    ?onlineFiltrado.map(function(p){return itemOnlineHtml(p,agora)}).join('')
+    :'<p class="admin-meta">Ninguém online neste filtro agora.</p>';
+  var onlineUids={};
+  online.forEach(function(p){onlineUids[p.uid]=true});
+  var busca=($('buscaCadastrado').value||'').trim().toLowerCase();
+  var cadastrados=listaCadastrados(adminDados.usuarios,adminDados.denuncias||{},onlineUids)
+    .filter(function(c){
+      if(busca&&c.nome.toLowerCase().indexOf(busca)<0)return false;
+      if(filtroCadastrados==='todos')return true;
+      if(filtroCadastrados==='online')return c.online;
+      return c.sexo===filtroCadastrados;
+    });
+  $('listaCadastrados').innerHTML=cadastrados.length
+    ?cadastrados.map(itemCadastradoHtml).join('')
+    :'<p class="admin-meta">Nenhum cadastrado neste filtro.</p>';
   if(adminDados.denuncias===null)return;
   var itens=agruparDenuncias(adminDados.denuncias,adminDados.usuarios,adminDados.resolvidas);
   adminItensPorUid={};
@@ -1082,7 +1380,37 @@ function cliqueAdmin(e){
 $('listaDenuncias').addEventListener('click',cliqueAdmin);
 $('listaResolvidas').addEventListener('click',cliqueAdmin);
 
+function ligarFiltros(id,aoEscolher){
+  $(id).addEventListener('click',function(e){
+    var b=e.target.closest('button[data-f]');if(!b)return;
+    $(id).querySelectorAll('button').forEach(function(x){x.classList.toggle('sel',x===b)});
+    aoEscolher(b.dataset.f);renderAdmin();
+  });
+}
+ligarFiltros('filtrosOnline',function(f){filtroOnline=f});
+ligarFiltros('filtrosCadastrados',function(f){filtroCadastrados=f});
+$('buscaCadastrado').addEventListener('input',renderAdmin);
+$('btnSalvarConfig').onclick=function(){
+  erro('erroConfig','');okMsg('okConfig','');
+  if(!db){erro('erroConfig','Sem conexão agora. Confira a internet e tente de novo.');return}
+  var nova=normalizarConfig({
+    cadastroNovo:$('cfgCadastro').checked,
+    loginCelular:$('cfgCelular').checked,
+    chamadas:$('cfgChamadas').checked,
+    aviso:$('cfgAviso').value.trim()
+  });
+  ocupado(this,true);
+  var self=this;
+  db.ref('tvome/config').set(nova).then(function(){
+    configAtual=nova;aplicarConfig();
+    okMsg('okConfig','✅ Configurações salvas e valendo para todo mundo, ao vivo.');
+  }).catch(function(){
+    erro('erroConfig','Não consegui salvar agora. Confira a internet e tente de novo.');
+  }).finally(function(){ocupado(self,false)});
+};
+
 function aoFecharAba(){
+  if(presencaRef)presencaRef.remove();
   if(naFila&&filaRef)filaRef.remove();
   if(salaRef)salaRef.child('encerrada').set(true);
 }
