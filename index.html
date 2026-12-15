@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- TVOME-VERSAO:2026-12-15h-chamar-camera -->
+<!-- TVOME-VERSAO:2026-12-15i-pais-brasil-outros -->
 <html lang="pt-BR">
 <head>
 <script>/*GUARDIAO-V2-SILENCIOSO sistema=tvome*/
@@ -227,6 +227,15 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda
         <button type="button" class="opcao" data-v="mulher"><span class="emo">👩</span>Mulher</button>
         <button type="button" class="opcao" data-v="homem"><span class="emo">👨</span>Homem</button>
       </div>
+      <label>Você é de onde?</label>
+      <div class="opcoes" id="opPais">
+        <button type="button" class="opcao" data-v="BR"><span class="emo">🇧🇷</span>Brasil</button>
+        <button type="button" class="opcao" data-v="OUTRO"><span class="emo">🌎</span>Outro país</button>
+      </div>
+      <div id="paisNomeWrap" class="oculto">
+        <label for="paisNome">Qual país?</label>
+        <input type="text" id="paisNome" maxlength="40" placeholder="Ex.: Portugal, Argentina, Estados Unidos…">
+      </div>
       <label class="check"><input type="checkbox" id="maior18"> <span>Confirmo que tenho <b>18 anos ou mais</b> e aceito as regras: sem nudez, sem gestos obscenos, sem assédio.</span></label>
       <button class="btn grande" id="btnSalvarPerfil">Salvar e continuar</button>
       <div class="erro" id="erroPerfil"></div>
@@ -242,11 +251,33 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda
     <div class="logo"><div class="tv">📺</div><h1>TV <span>OME</span></h1>
       <p>Quem você quer ver na chamada?</p></div>
     <div class="aviso-publico" id="avisoInicio"></div>
+    <div class="card oculto" id="perguntaPais">
+      <h2>🌎 Você é de onde?</h2>
+      <p style="color:var(--fraco);line-height:1.5">Assim a gente mostra para você quem você quer ver: pessoas do Brasil, de outros países ou de todos.</p>
+      <div class="opcoes" id="opPaisExistente" style="margin-top:10px">
+        <button type="button" class="opcao" data-v="BR"><span class="emo">🇧🇷</span>Brasil</button>
+        <button type="button" class="opcao" data-v="OUTRO"><span class="emo">🌎</span>Outro país</button>
+      </div>
+      <div id="paisNomeExistenteWrap" class="oculto">
+        <label for="paisNomeExistente">Qual país?</label>
+        <input type="text" id="paisNomeExistente" maxlength="40" placeholder="Ex.: Portugal, Argentina, Estados Unidos…">
+      </div>
+      <button class="btn grande" id="btnSalvarPaisExistente">Salvar meu país</button>
+      <button class="btn cinza" id="btnPaisDepois">Responder depois</button>
+      <div class="erro" id="erroPaisExistente"></div>
+    </div>
     <div class="card">
+      <label style="margin-top:0">Quem você quer ver?</label>
       <div class="opcoes tres" id="opQuer">
         <button type="button" class="opcao" data-v="mulheres"><span class="emo">👩</span>Mulheres</button>
         <button type="button" class="opcao" data-v="homens"><span class="emo">👨</span>Homens</button>
         <button type="button" class="opcao" data-v="ambos"><span class="emo">👥</span>Ambos</button>
+      </div>
+      <label>De onde?</label>
+      <div class="opcoes tres" id="opQuerPais">
+        <button type="button" class="opcao" data-v="brasil"><span class="emo">🇧🇷</span>Brasil</button>
+        <button type="button" class="opcao" data-v="outros"><span class="emo">🌎</span>Outros países</button>
+        <button type="button" class="opcao" data-v="todos"><span class="emo">👥</span>Todos</button>
       </div>
       <button class="btn grande" id="btnEntrarChamada">🎥 Entrar na chamada</button>
       <div class="erro" id="erroInicio"></div>
@@ -307,6 +338,8 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda
           <button type="button" data-f="homem">👨 Homens</button>
           <button type="button" data-f="fila">⏳ Na fila</button>
           <button type="button" data-f="chamada">🎥 Em chamada</button>
+          <button type="button" data-f="brasil">🇧🇷 Brasil</button>
+          <button type="button" data-f="outros">🌎 Outros países</button>
         </div>
         <div id="listaOnline"><p class="admin-meta">Carregando…</p></div>
       </div>
@@ -319,6 +352,8 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda
           <button type="button" data-f="mulher">👩 Mulheres</button>
           <button type="button" data-f="homem">👨 Homens</button>
           <button type="button" data-f="online">🟢 Online</button>
+          <button type="button" data-f="brasil">🇧🇷 Brasil</button>
+          <button type="button" data-f="outros">🌎 Outros países</button>
         </div>
         <div id="listaCadastrados"><p class="admin-meta">Carregando…</p></div>
       </div>
@@ -415,7 +450,7 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" defer></script>
 <script>
 'use strict';
-var TVOME_VERSAO='2026-12-15h-chamar-camera';
+var TVOME_VERSAO='2026-12-15i-pais-brasil-outros';
 var FB_CONFIG={"apiKey":"AIzaSyC_IGcU_KXXOQcLo4neNIiYB6BwkswbTy8","authDomain":"pizza-perfect-de5ba.firebaseapp.com","databaseURL":"https://pizza-perfect-de5ba-default-rtdb.firebaseio.com","projectId":"pizza-perfect-de5ba","storageBucket":"pizza-perfect-de5ba.firebasestorage.app","messagingSenderId":"425185317336","appId":"1:425185317336:web:824bfe590b73624b7022ad"};
 var MOTIVOS=['Gestos obscenos','Nudez','Menor de idade','Assédio','Outro'];
 var $=function(id){return document.getElementById(id)};
@@ -425,9 +460,30 @@ function okMsg(id,msg){var e=$(id);e.textContent=msg;e.style.display=msg?'block'
 
 /* ---------- pareamento (funções puras, testáveis) ---------- */
 function querVer(quer,sexo){return quer==='ambos'||(quer==='mulheres'&&sexo==='mulher')||(quer==='homens'&&sexo==='homem')}
+/* pais: 'BR' = Brasil, 'OUTRO' = outro pais (com nome); sem pais = nao informou ainda */
+function grupoPais(pais){return pais==='BR'?'brasil':(pais?'outros':'')}
+function querPaisOk(querPais,paisOutro){
+  if(!querPais||querPais==='todos')return true; // versao antiga / escolheu todos
+  return grupoPais(paisOutro)===querPais; // quer Brasil ou outros: so quem informou aquele grupo
+}
 function compativel(eu,outro){
   if(!eu||!outro||eu.uid===outro.uid)return false;
-  return querVer(eu.quer,outro.sexo)&&querVer(outro.quer,eu.sexo);
+  return querVer(eu.quer,outro.sexo)&&querVer(outro.quer,eu.sexo)
+    &&querPaisOk(eu.querPais,outro.pais)&&querPaisOk(outro.querPais,eu.pais);
+}
+var FUSOS_BRASIL=['America/Sao_Paulo','America/Fortaleza','America/Recife','America/Bahia','America/Belem','America/Manaus','America/Cuiaba','America/Campo_Grande','America/Porto_Velho','America/Boa_Vista','America/Rio_Branco','America/Maceio','America/Araguaina','America/Santarem','America/Noronha'];
+function sugerirPais(idioma,fuso){
+  idioma=String(idioma||'');fuso=String(fuso||'');
+  if(/-BR$/i.test(idioma)||FUSOS_BRASIL.indexOf(fuso)>=0||fuso.indexOf('Brazil/')===0)return'BR';
+  return'OUTRO';
+}
+function rotuloPais(pais,paisNome){
+  if(pais==='BR')return'🇧🇷 Brasil';
+  if(pais)return'🌎 '+(paisNome||'Outro país');
+  return'país não informado';
+}
+function rotuloQuerPais(q){
+  return q==='brasil'?'🇧🇷 Brasil':q==='outros'?'🌎 Outros países':'👥 Todos os países';
 }
 function escolherPar(eu,lista,bloqueados,agora){
   bloqueados=bloqueados||{};agora=agora||Date.now();
@@ -459,7 +515,7 @@ function agruparDenuncias(denuncias,usuarios,resolvidas){
   function item(uid){
     if(!porUid[uid]){
       var u=usuarios[uid]||{};
-      porUid[uid]={uid:uid,nome:u.nome||'',sexo:u.sexo||'',total:0,motivos:{},
+      porUid[uid]={uid:uid,nome:u.nome||'',sexo:u.sexo||'',pais:u.pais||'',paisNome:u.paisNome||'',total:0,motivos:{},
         denunciantes:{},ultima:0,sinalizadoMenor:!!u.sinalizadoMenor,
         sinalizadoEm:(u.sinalizadoMenor&&u.sinalizadoMenor.ts)||0,
         resolvida:false,resolvidaEm:0};
@@ -537,17 +593,26 @@ function montarOnline(presenca,fila,usuarios,agora){
     if(agora-(p.ts||0)>=40000)return; // sem batimento = saiu
     var u=usuarios[uid]||{};
     porUid[uid]={uid:uid,nome:p.nome||u.nome||'Sem nome no perfil',sexo:p.sexo||u.sexo||'',
-      status:p.status||'entrou',quer:p.quer||'',entrouComo:p.entrouComo||u.entrouComo||'',
+      pais:p.pais||u.pais||'',paisNome:p.paisNome||u.paisNome||'',
+      status:p.status||'entrou',quer:p.quer||'',querPais:p.querPais||'',
+      entrouComo:p.entrouComo||u.entrouComo||'',
       onlineDesde:p.onlineDesde||p.ts||agora,ts:p.ts||0};
   });
   // quem esta na fila (inclusive versao antiga sem presenca) tambem esta online
   Object.keys(fila).forEach(function(uid){
     var f=fila[uid]||{};
     if(agora-(f.ts||0)>=40000)return;
-    if(porUid[uid]){if(porUid[uid].status!=='chamada')porUid[uid].status='fila';return}
+    if(porUid[uid]){
+      if(porUid[uid].status!=='chamada')porUid[uid].status='fila';
+      if(f.quer)porUid[uid].quer=f.quer;
+      if(f.querPais)porUid[uid].querPais=f.querPais;
+      if(f.pais&&!porUid[uid].pais){porUid[uid].pais=f.pais;porUid[uid].paisNome=f.paisNome||''}
+      return;
+    }
     var u=usuarios[uid]||{};
     porUid[uid]={uid:uid,nome:f.nome||u.nome||'Sem nome no perfil',sexo:f.sexo||u.sexo||'',
-      status:'fila',quer:f.quer||'',entrouComo:u.entrouComo||'',
+      pais:f.pais||u.pais||'',paisNome:f.paisNome||u.paisNome||'',
+      status:'fila',quer:f.quer||'',querPais:f.querPais||'',entrouComo:u.entrouComo||'',
       onlineDesde:f.entrouEm||f.ts||agora,ts:f.ts||0};
   });
   var lista=Object.keys(porUid).map(function(uid){return porUid[uid]});
@@ -564,7 +629,9 @@ function resumoOnline(lista){
     homens:lista.filter(function(p){return p.sexo==='homem'}).length,
     mulheres:lista.filter(function(p){return p.sexo==='mulher'}).length,
     fila:lista.filter(function(p){return p.status==='fila'}).length,
-    chamada:lista.filter(function(p){return p.status==='chamada'}).length};
+    chamada:lista.filter(function(p){return p.status==='chamada'}).length,
+    brasil:lista.filter(function(p){return grupoPais(p.pais)==='brasil'}).length,
+    outros:lista.filter(function(p){return grupoPais(p.pais)==='outros'}).length};
 }
 function listaCadastrados(usuarios,denuncias,onlineUids){
   usuarios=usuarios||{};denuncias=denuncias||{};onlineUids=onlineUids||{};
@@ -576,7 +643,7 @@ function listaCadastrados(usuarios,denuncias,onlineUids){
     var u=usuarios[uid];return u&&(u.nome||u.sexo);
   }).map(function(uid){
     var u=usuarios[uid];
-    return{uid:uid,nome:u.nome||'Sem nome no perfil',sexo:u.sexo||'',
+    return{uid:uid,nome:u.nome||'Sem nome no perfil',sexo:u.sexo||'',pais:u.pais||'',paisNome:u.paisNome||'',
       cadastroEm:u.criadoEm||u.atualizadoEm||0,entrouComo:u.entrouComo||'',
       denuncias:qtd[uid]||0,online:!!onlineUids[uid],
       sinalizadoMenor:!!u.sinalizadoMenor};
@@ -606,12 +673,16 @@ window.TVOME_TEST={compativel:compativel,escolherPar:escolherPar,salaIdDe:salaId
   normalizarConfig:normalizarConfig,rotuloProvedor:rotuloProvedor,rotuloStatus:rotuloStatus,
   rotuloQuer:rotuloQuer,tempoOnlineTexto:tempoOnlineTexto,montarOnline:montarOnline,
   resumoOnline:resumoOnline,listaCadastrados:listaCadastrados,
-  podeChamarAdmin:podeChamarAdmin,avaliarConviteAdmin:avaliarConviteAdmin,estadoAposConviteAdmin:estadoAposConviteAdmin};
+  podeChamarAdmin:podeChamarAdmin,avaliarConviteAdmin:avaliarConviteAdmin,estadoAposConviteAdmin:estadoAposConviteAdmin,
+  grupoPais:grupoPais,querPaisOk:querPaisOk,sugerirPais:sugerirPais,rotuloPais:rotuloPais,rotuloQuerPais:rotuloQuerPais};
 
 /* ---------- estado ---------- */
 var auth=null,db=null,usuario=null,perfil=null;
 var querEscolhido=localStorage.getItem('tvome_quer')||'ambos';
+var querPaisEscolhido=localStorage.getItem('tvome_querPais')||'todos';
+if(['brasil','outros','todos'].indexOf(querPaisEscolhido)<0)querPaisEscolhido='todos';
 var sexoEscolhido='';
+var paisEscolhido='',paisExistenteEscolhido='',paisPerguntaAdiada=false;
 var naFila=false,filaRef=null,batimento=null,ouvindoFila=null;
 var pc=null,streamLocal=null,salaRef=null,salaId=null,outroUid=null,outroNome='',souIniciador=false;
 var confirmacaoSms=null,verificador=null;
@@ -639,6 +710,35 @@ function marcarOpcoes(container,valor){
 $('opSexo').addEventListener('click',function(e){var b=e.target.closest('.opcao');if(!b)return;sexoEscolhido=b.dataset.v;marcarOpcoes($('opSexo'),sexoEscolhido)});
 $('opQuer').addEventListener('click',function(e){var b=e.target.closest('.opcao');if(!b)return;querEscolhido=b.dataset.v;localStorage.setItem('tvome_quer',querEscolhido);marcarOpcoes($('opQuer'),querEscolhido);atualizarPresenca(statusPresenca)});
 marcarOpcoes($('opQuer'),querEscolhido);
+$('opQuerPais').addEventListener('click',function(e){var b=e.target.closest('.opcao');if(!b)return;querPaisEscolhido=b.dataset.v;localStorage.setItem('tvome_querPais',querPaisEscolhido);marcarOpcoes($('opQuerPais'),querPaisEscolhido);atualizarPresenca(statusPresenca)});
+marcarOpcoes($('opQuerPais'),querPaisEscolhido);
+/* pais do perfil: sugestao pelo idioma/fuso, a pessoa confirma tocando */
+function sugestaoPaisAparelho(){
+  var fuso='';try{fuso=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
+  return sugerirPais(navigator.language||'',fuso);
+}
+function ligarOpcoesPais(containerId,wrapId,aoEscolher){
+  $(containerId).addEventListener('click',function(e){
+    var b=e.target.closest('.opcao');if(!b)return;
+    aoEscolher(b.dataset.v);marcarOpcoes($(containerId),b.dataset.v);
+    $(wrapId).classList.toggle('oculto',b.dataset.v!=='OUTRO');
+  });
+}
+ligarOpcoesPais('opPais','paisNomeWrap',function(v){paisEscolhido=v});
+ligarOpcoesPais('opPaisExistente','paisNomeExistenteWrap',function(v){paisExistenteEscolhido=v});
+function prepararPaisPerfil(){
+  if(!paisEscolhido)paisEscolhido=sugestaoPaisAparelho();
+  marcarOpcoes($('opPais'),paisEscolhido);
+  $('paisNomeWrap').classList.toggle('oculto',paisEscolhido!=='OUTRO');
+}
+function lerPaisEscolhido(escolhido,inputNome,erroId){
+  if(!escolhido){erro(erroId,'Escolha: você é do Brasil ou de outro país?');return null}
+  if(escolhido==='BR')return{pais:'BR',paisNome:'Brasil'};
+  var nome=$(inputNome).value.trim().slice(0,40);
+  if(!nome){erro(erroId,'Escreva o nome do seu país.');return null}
+  if(/^(brasil|brazil)$/i.test(nome))return{pais:'BR',paisNome:'Brasil'};
+  return{pais:'OUTRO',paisNome:nome};
+}
 if(modoAdmin)mostrar('telaAdmin');
 
 /* ---------- Firebase ---------- */
@@ -760,19 +860,45 @@ function carregarPerfil(){
           return;
         }
         if(usuario&&usuario.displayName)$('nome').value=usuario.displayName;
-        mostrar('telaPerfil');
-      }).catch(function(){mostrar('telaPerfil')});
+        prepararPaisPerfil();mostrar('telaPerfil');
+      }).catch(function(){prepararPaisPerfil();mostrar('telaPerfil')});
     }
-  }).catch(function(){if(!perfil)mostrar('telaPerfil')});
+  }).catch(function(){if(!perfil){prepararPaisPerfil();mostrar('telaPerfil')}});
 }
-function irInicio(){$('olaNome').textContent=perfil.nome;mostrar('telaInicio');iniciarPresenca();ouvirConviteAdmin()}
+function irInicio(){
+  $('olaNome').textContent=perfil.nome;
+  mostrar('telaInicio');iniciarPresenca();ouvirConviteAdmin();
+  /* quem ja tinha cadastro sem pais e perguntado aqui, sem travar: pode responder depois */
+  var perguntar=!perfil.pais&&!paisPerguntaAdiada;
+  $('perguntaPais').classList.toggle('oculto',!perguntar);
+  if(perguntar&&!paisExistenteEscolhido){
+    paisExistenteEscolhido=sugestaoPaisAparelho();
+    marcarOpcoes($('opPaisExistente'),paisExistenteEscolhido);
+    $('paisNomeExistenteWrap').classList.toggle('oculto',paisExistenteEscolhido!=='OUTRO');
+  }
+}
+$('btnPaisDepois').onclick=function(){paisPerguntaAdiada=true;$('perguntaPais').classList.add('oculto')};
+$('btnSalvarPaisExistente').onclick=function(){
+  var p=lerPaisEscolhido(paisExistenteEscolhido,'paisNomeExistente','erroPaisExistente');
+  if(!p)return;
+  erro('erroPaisExistente','');
+  perfil.pais=p.pais;perfil.paisNome=p.paisNome;perfil.atualizadoEm=Date.now();
+  try{localStorage.setItem('tvome_perfil_'+usuario.uid,JSON.stringify(perfil))}catch(e){}
+  if(db)db.ref('tvome/usuarios/'+usuario.uid).update({pais:p.pais,paisNome:p.paisNome,atualizadoEm:perfil.atualizadoEm}).catch(function(){});
+  $('perguntaPais').classList.add('oculto');
+  atualizarPresenca(statusPresenca);
+  okMsg('okInicio','✅ País salvo: '+rotuloPais(p.pais,p.paisNome)+'.');
+};
 $('btnSalvarPerfil').onclick=function(){
   var nome=$('nome').value.trim();
   if(!nome){erro('erroPerfil','Coloque seu nome ou apelido.');return}
   if(!sexoEscolhido){erro('erroPerfil','Escolha: você é mulher ou homem?');return}
+  var paisPerfil=lerPaisEscolhido(paisEscolhido,'paisNome','erroPerfil');
+  if(!paisPerfil)return;
   if(!$('maior18').checked){erro('erroPerfil','Só entra quem confirma ter 18 anos ou mais.');return}
   erro('erroPerfil','');
-  perfil={nome:nome,sexo:sexoEscolhido,maior18:true,atualizadoEm:Date.now(),
+  perfil={nome:nome,sexo:sexoEscolhido,pais:paisPerfil.pais,paisNome:paisPerfil.paisNome,
+    maior18:true,atualizadoEm:Date.now(),
     criadoEm:criacaoContaEm(),entrouComo:provedorAtual()};
   localStorage.setItem('tvome_perfil_'+usuario.uid,JSON.stringify(perfil));
   db.ref('tvome/usuarios/'+usuario.uid).update(perfil).catch(function(){});
@@ -790,7 +916,8 @@ function criacaoContaEm(){
   return n||Date.now();
 }
 function dadosPresenca(){
-  return{nome:perfil.nome,sexo:perfil.sexo,status:statusPresenca,quer:querEscolhido,
+  return{nome:perfil.nome,sexo:perfil.sexo,pais:perfil.pais||'',paisNome:perfil.paisNome||'',
+    status:statusPresenca,quer:querEscolhido,querPais:querPaisEscolhido,
     entrouComo:perfil.entrouComo||provedorAtual(),onlineDesde:onlineDesde,ts:Date.now()};
 }
 function iniciarPresenca(){
@@ -802,14 +929,15 @@ function iniciarPresenca(){
   presencaRef.set(dadosPresenca()).catch(function(){});
   clearInterval(presencaTimer);
   presencaTimer=setInterval(function(){
-    if(presencaRef)presencaRef.update({status:statusPresenca,quer:querEscolhido,ts:Date.now()}).catch(function(){});
+    if(presencaRef)presencaRef.update({status:statusPresenca,quer:querEscolhido,querPais:querPaisEscolhido,ts:Date.now()}).catch(function(){});
   },10000);
 }
 function atualizarPresenca(status){
   statusPresenca=status||statusPresenca;
   if(!presencaRef)return;
   presencaRef.update({nome:perfil?perfil.nome:'',sexo:perfil?perfil.sexo:'',
-    status:statusPresenca,quer:querEscolhido,ts:Date.now()}).catch(function(){});
+    pais:perfil?(perfil.pais||''):'',paisNome:perfil?(perfil.paisNome||''):'',
+    status:statusPresenca,quer:querEscolhido,querPais:querPaisEscolhido,ts:Date.now()}).catch(function(){});
 }
 function pararPresenca(){
   clearInterval(presencaTimer);presencaTimer=null;
@@ -855,7 +983,7 @@ function sincronizarConfigAdmin(){
 }
 
 /* ---------- fila e pareamento ---------- */
-function euNaFila(){return{uid:usuario.uid,nome:perfil.nome,sexo:perfil.sexo,quer:querEscolhido,entrouEm:meuEntrouEm,ts:Date.now()}}
+function euNaFila(){return{uid:usuario.uid,nome:perfil.nome,sexo:perfil.sexo,pais:perfil.pais||'',paisNome:perfil.paisNome||'',quer:querEscolhido,querPais:querPaisEscolhido,entrouEm:meuEntrouEm,ts:Date.now()}}
 $('btnEntrarChamada').onclick=function(){
   erro('erroInicio','');okMsg('okInicio','');
   if(!configAtual.chamadas){erro('erroInicio','As chamadas estão desligadas no momento. Volte daqui a pouco.');return}
@@ -1486,7 +1614,7 @@ function ouvirDadosAdmin(){
 function nomeSexoAdmin(it){
   var nome=it.nome||'Sem nome no perfil';
   var sexo=it.sexo==='mulher'?'👩 Mulher':(it.sexo==='homem'?'👨 Homem':'sexo não informado');
-  return '<h3>'+esc(nome)+' <span style="color:var(--fraco);font-size:14px">'+sexo+'</span>'+
+  return '<h3>'+esc(nome)+' <span style="color:var(--fraco);font-size:14px">'+sexo+' • '+esc(rotuloPais(it.pais,it.paisNome))+'</span>'+
     (it.graveMenor?'<span class="tag vermelho">🔞 SINALIZADO MENOR</span>':'')+
     (it.resolvida?'<span class="tag cinza">✅ RESOLVIDA</span>':'')+'</h3>';
 }
@@ -1514,7 +1642,8 @@ function itemOnlineHtml(p,agora){
   return '<div class="admin-item"><h3><span class="ponto"></span>'+esc(p.nome)+
     ' <span style="color:var(--fraco);font-size:14px">'+sexoTexto(p.sexo)+'</span></h3>'+
     '<p class="admin-meta"><b>'+rotuloStatus(p.status)+'</b>'+
-    '<br>Quer ver: <b>'+rotuloQuer(p.quer)+'</b>'+
+    '<br>País: <b>'+esc(rotuloPais(p.pais,p.paisNome))+'</b>'+
+    '<br>Quer ver: <b>'+rotuloQuer(p.quer)+' • '+rotuloQuerPais(p.querPais)+'</b>'+
     '<br>Online '+esc(tempoOnlineTexto(p.onlineDesde,agora))+
     ' • entrou com: <b>'+esc(rotuloProvedor(p.entrouComo))+'</b></p>'+
     '<div class="admin-acoes"><button class="btn grande" data-chamar="'+esc(p.uid)+'">🎥 Chamar na câmera</button></div></div>';
@@ -1525,7 +1654,8 @@ function itemCadastradoHtml(c){
     ' <span style="color:var(--fraco);font-size:14px">'+sexoTexto(c.sexo)+'</span>'+
     (c.online?'<span class="tag cinza">🟢 ONLINE</span>':'')+
     (c.sinalizadoMenor?'<span class="tag vermelho">🔞 SINALIZADO MENOR</span>':'')+'</h3>'+
-    '<p class="admin-meta">Cadastro: <b>'+esc(c.cadastroEm?formatarDataHora(c.cadastroEm):'data desconhecida')+'</b>'+
+    '<p class="admin-meta">País: <b>'+esc(rotuloPais(c.pais,c.paisNome))+'</b>'+
+    '<br>Cadastro: <b>'+esc(c.cadastroEm?formatarDataHora(c.cadastroEm):'data desconhecida')+'</b>'+
     '<br>Entrou com: <b>'+esc(rotuloProvedor(c.entrouComo))+'</b>'+
     ' • Denúncias recebidas: <b>'+c.denuncias+'</b></p></div>';
 }
@@ -1540,10 +1670,13 @@ function renderAdmin(){
     '<div class="admin-stat"><b>'+r.homens+'</b><span>👨 Homens</span></div>'+
     '<div class="admin-stat"><b>'+r.fila+'</b><span>⏳ Na fila</span></div>'+
     '<div class="admin-stat"><b>'+r.chamada+'</b><span>🎥 Em chamada</span></div>'+
+    '<div class="admin-stat"><b>'+r.brasil+'</b><span>🇧🇷 Brasil online</span></div>'+
+    '<div class="admin-stat"><b>'+r.outros+'</b><span>🌎 Outros países online</span></div>'+
     '<div class="admin-stat"><b>'+listaCadastrados(adminDados.usuarios,{},{}).length+'</b><span>👥 Cadastrados</span></div>';
   var onlineFiltrado=online.filter(function(p){
     if(filtroOnline==='todos')return true;
     if(filtroOnline==='mulher'||filtroOnline==='homem')return p.sexo===filtroOnline;
+    if(filtroOnline==='brasil'||filtroOnline==='outros')return grupoPais(p.pais)===filtroOnline;
     return p.status===filtroOnline;
   });
   $('listaOnline').innerHTML=onlineFiltrado.length
@@ -1557,6 +1690,7 @@ function renderAdmin(){
       if(busca&&c.nome.toLowerCase().indexOf(busca)<0)return false;
       if(filtroCadastrados==='todos')return true;
       if(filtroCadastrados==='online')return c.online;
+      if(filtroCadastrados==='brasil'||filtroCadastrados==='outros')return grupoPais(c.pais)===filtroCadastrados;
       return c.sexo===filtroCadastrados;
     });
   $('listaCadastrados').innerHTML=cadastrados.length
