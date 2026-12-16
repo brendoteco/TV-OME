@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://brendoteco.github.io/TV-OME/sitemap.xml
