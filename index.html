@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- TVOME-VERSAO:2026-12-15m-seo-google -->
+<!-- TVOME-VERSAO:2026-12-16-auditoria-cache-sair -->
 <html lang="pt-BR">
 <head>
 <meta name="google-site-verification" content="rysdLlAvv_n_XOS36FvHldvfS84Sx25toy7FNlZxNlM" />
@@ -284,6 +284,7 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda
       </div>
       <label class="check"><input type="checkbox" id="maior18"> <span>Confirmo que tenho <b>18 anos ou mais</b> e aceito as regras: sem nudez, sem gestos obscenos, sem assédio.</span></label>
       <button class="btn grande" id="btnSalvarPerfil">Salvar e continuar</button>
+      <button class="btn cinza" id="btnSairPerfil">Sair da conta</button>
       <div class="erro" id="erroPerfil"></div>
     </div>
   </section>
@@ -540,7 +541,7 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" defer></script>
 <script>
 'use strict';
-var TVOME_VERSAO='2026-12-15m-seo-google';
+var TVOME_VERSAO='2026-12-16-auditoria-cache-sair';
 var FB_CONFIG={"apiKey":"AIzaSyC_IGcU_KXXOQcLo4neNIiYB6BwkswbTy8","authDomain":"pizza-perfect-de5ba.firebaseapp.com","databaseURL":"https://pizza-perfect-de5ba-default-rtdb.firebaseio.com","projectId":"pizza-perfect-de5ba","storageBucket":"pizza-perfect-de5ba.firebasestorage.app","messagingSenderId":"425185317336","appId":"1:425185317336:web:824bfe590b73624b7022ad"};
 var MOTIVOS=['Gestos obscenos','Nudez','Menor de idade','Assédio','Outro'];
 var $=function(id){return document.getElementById(id)};
@@ -878,8 +879,9 @@ function lerPaisEscolhido(escolhido,inputNome,erroId){
 if(modoAdmin)mostrar('telaAdmin');
 
 /* ---------- Firebase ---------- */
+var _tentativasFirebase=0;
 function iniciarFirebase(){
-  if(typeof firebase==='undefined'){setTimeout(iniciarFirebase,300);return}
+  if(typeof firebase==='undefined'){if(++_tentativasFirebase===50)erro('erroEntrar','Não consegui conectar. Confira a internet e recarregue a página.');setTimeout(iniciarFirebase,300);return}
   try{
     if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);
     auth=firebase.auth();db=firebase.database();
@@ -941,8 +943,8 @@ function entrarProvedor(provedor,btn){
     })
     .finally(function(){ocupado(btn,false)});
 }
-$('btnGoogle').onclick=function(){entrarProvedor(new firebase.auth.GoogleAuthProvider(),this)};
-$('btnFace').onclick=function(){entrarProvedor(new firebase.auth.FacebookAuthProvider(),this)};
+$('btnGoogle').onclick=function(){if(typeof firebase==='undefined'||!authPronto())return;entrarProvedor(new firebase.auth.GoogleAuthProvider(),this)};
+$('btnFace').onclick=function(){if(typeof firebase==='undefined'||!authPronto())return;entrarProvedor(new firebase.auth.FacebookAuthProvider(),this)};
 $('btnCelular').onclick=function(){
   if(!configAtual.loginCelular){erro('erroEntrar','Entrar com celular está desligado no momento. Use e-mail, Google ou Facebook.');return}
   $('areaCelular').classList.toggle('oculto');
@@ -955,6 +957,7 @@ ocupado(this,true);
   var self=this;
   var tel=$('telefone').value.replace(/\D/g,'');
   if(tel.length===10||tel.length===11)tel='55'+tel;
+  if(typeof firebase==='undefined'){erro('erroEntrar','Conectando… espere um instante e toque de novo.');ocupado(this,false);return}
   if(!verificador)verificador=new firebase.auth.RecaptchaVerifier('recaptcha',{size:'invisible'});
   auth.signInWithPhoneNumber('+'+tel,verificador)
     .then(function(conf){confirmacaoSms=conf;$('areaCodigo').classList.remove('oculto');okMsg('okEntrar','Código enviado por SMS! Digite abaixo.')})
@@ -970,7 +973,9 @@ $('btnConfirmarCodigo').onclick=function(){
     .catch(function(e){erro('erroEntrar',mensagemAuth(e))})
     .finally(function(){ocupado(self,false)});
 };
-$('btnSairConta').onclick=function(){sairDaFila();pararPresenca();pararConviteAdmin();pararConviteCodigo();cancelarChamadaCodigo(true);limparConsultaCodigo();encerrarChamada(true);if(auth)auth.signOut()};
+function sairDaConta(){sairDaFila();pararPresenca();pararConviteAdmin();pararConviteCodigo();cancelarChamadaCodigo(true);limparConsultaCodigo();encerrarChamada(true);if(auth)auth.signOut()}
+$('btnSairConta').onclick=sairDaConta;
+$('btnSairPerfil').onclick=sairDaConta;
 
 /* ---------- perfil ---------- */
 function carregarPerfil(){
@@ -2388,7 +2393,8 @@ window.addEventListener('beforeunload',aoFecharAba);
     var chave='tvome_recarregou_'+m[1];
     try{if(sessionStorage.getItem(chave))return;sessionStorage.setItem(chave,'1')}catch(e){}
     if(salaRef||pareando)return; // nao corta chamada; pega na proxima abertura
-    location.reload();
+    /* reload comum servia a copia velha do cache: navega p/ URL que o cache nunca viu */
+    location.replace(location.pathname+'?v='+encodeURIComponent(m[1])+'&cb='+Date.now());
   }).catch(function(){});
 })();
 window.addEventListener('pagehide',aoFecharAba);
