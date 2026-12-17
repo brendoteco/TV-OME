@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- TVOME-VERSAO:2026-12-16-auditoria-cache-sair -->
+<!-- TVOME-VERSAO:2026-12-17-qr-compartilhar -->
 <html lang="pt-BR">
 <head>
 <meta name="google-site-verification" content="rysdLlAvv_n_XOS36FvHldvfS84Sx25toy7FNlZxNlM" />
@@ -193,6 +193,12 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda
 .seo p,.seo li{color:#cfc4f5;font-size:15px;line-height:1.55}
 .seo ul{padding-left:20px;margin:4px 0}
 .seo a{color:#b79cff}
+.btn.whats{background:#25d366;color:#06351a}
+.compartilhar-botoes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.compartilhar-botoes .btn{margin-top:0;padding:16px 6px;font-size:16px}
+.qr-caixa{background:#fff;border-radius:18px;padding:14px;text-align:center;margin-top:12px}
+.qr-caixa img{width:min(78vw,340px);height:auto;display:block;margin:0 auto;image-rendering:pixelated}
+.qr-caixa p{color:#120a24;font-weight:800;margin-top:8px;word-break:break-all}
 .oculto{display:none!important}
 </style>
 </head>
@@ -234,6 +240,15 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda
       <div id="recaptcha"></div>
       <div class="erro" id="erroEntrar"></div>
       <div class="ok" id="okEntrar"></div>
+    </div>
+
+    <div class="card">
+      <h2>📣 Chama mais gente para o TV OME</h2>
+      <p style="color:var(--fraco);line-height:1.55;margin-bottom:12px">Mostre o QR Code para a pessoa apontar a câmera e entrar, ou envie o link pelo WhatsApp.</p>
+      <div class="compartilhar-botoes">
+        <button type="button" class="btn grande btnMostrarQr">📷 QR Code</button>
+        <button type="button" class="btn whats btnWhatsTvome">💬 WhatsApp</button>
+      </div>
     </div>
 
     <div class="card regras">
@@ -352,6 +367,15 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda
       <div class="erro" id="erroCodigo"></div>
       <div class="ok" id="okCodigo"></div>
     </div>
+    <div class="card">
+      <h2>📣 Chama mais gente para o TV OME</h2>
+      <p style="color:var(--fraco);line-height:1.55;margin-bottom:12px">Mostre o QR Code para a pessoa apontar a câmera e entrar, ou envie o link pelo WhatsApp.</p>
+      <div class="compartilhar-botoes">
+        <button type="button" class="btn grande btnMostrarQr">📷 QR Code</button>
+        <button type="button" class="btn whats btnWhatsTvome">💬 WhatsApp</button>
+      </div>
+    </div>
+
     <div class="card regras">
       <p>🔞 Só maiores de 18. Proibido nudez, gestos obscenos e assédio.
       Na chamada, o botão <b>🚨 Denunciar</b> fica sempre na tela e encerra tudo na hora.
@@ -476,6 +500,23 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda
   </div>
 </div>
 
+<!-- QR CODE PARA COMPARTILHAR -->
+<div class="modal" id="modalQr">
+  <div class="folha">
+    <h2>📷 QR Code do TV OME</h2>
+    <p style="color:var(--fraco);line-height:1.55">A pessoa aponta a câmera do celular para esse código e entra direto no TV OME.</p>
+    <div class="qr-caixa">
+      <img id="qrTvomeImg" alt="QR Code para entrar no TV OME" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAYwAAAGMAQMAAADz9wcJAAAABlBMVEUSCiT///+OJxyFAAABtUlEQVR42u2cW4oEIQxFQ2+g9r/L2oEDo+Zh6qejDT3MKZqiEM+PXJLcqC3t3ecWEBAQkG9DRJ/rd6QPXmM8TXjJ2w/If0aGnPrTP/qgim2dgMZAShrrMarHMf3Q7ziBRQbZ01ibAmsjpqExkE/EMcuYM0WiMZBT9ZiN9ESZCzY0BlLQmLONzz98JciexpZuxhifNX+awCKDlHKlukgRrfytXeY7b2gMpBDH7lj/q+Q0k06nSa4EqddjvkEhLqbJDGK3CpJFBqlrbAhJ31fThr96TDQGUvaVa1pUpyniCzY0BlL2lRq1cqmGrwQ54ittL2lGsIezGcQxkKqvtC2ky3X1k9MkjoHUc+UtQWCuLbbMQWMgtTimhf2yeWSbmPTHQLbrMW1ZhNrMncTAV4Js5srcx3jwmGgMpBrHcpPf3tNRzmjGIoOU4lgzLxkV5fwmvQuQE+fHrLaPZtMOYKMxkFrN78/BRmn5xiwaA6nXY7JeR9JE6UMcuRJkX2MuJ5qX9Pd50RjIbhxrLW8qxfM/LDLIVj3mziJKypLEMZAT95IkekndGRf2xEHkzL0k/oUGBATkjyE/AqBfQwZs/1MAAAAASUVORK5CYII=">
+      <p>brendoteco.github.io/TV-OME</p>
+    </div>
+    <button class="btn grande" id="btnCompartilharQr">📤 Compartilhar QR Code</button>
+    <button class="btn whats" id="btnWhatsQr">💬 Enviar link pelo WhatsApp</button>
+    <button class="btn cinza" id="btnCopiarLinkTvome">📋 Copiar link</button>
+    <div class="ok" id="okQr"></div>
+    <button class="btn cinza" id="btnFecharQr">Fechar</button>
+  </div>
+</div>
+
 <!-- DENÚNCIA -->
 <div class="modal" id="modalDenuncia">
   <div class="folha">
@@ -541,7 +582,7 @@ textarea{width:100%;padding:13px;border-radius:12px;border:1px solid var(--borda
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js" defer></script>
 <script>
 'use strict';
-var TVOME_VERSAO='2026-12-16-auditoria-cache-sair';
+var TVOME_VERSAO='2026-12-17-qr-compartilhar';
 var FB_CONFIG={"apiKey":"AIzaSyC_IGcU_KXXOQcLo4neNIiYB6BwkswbTy8","authDomain":"pizza-perfect-de5ba.firebaseapp.com","databaseURL":"https://pizza-perfect-de5ba-default-rtdb.firebaseio.com","projectId":"pizza-perfect-de5ba","storageBucket":"pizza-perfect-de5ba.firebasestorage.app","messagingSenderId":"425185317336","appId":"1:425185317336:web:824bfe590b73624b7022ad"};
 var MOTIVOS=['Gestos obscenos','Nudez','Menor de idade','Assédio','Outro'];
 var $=function(id){return document.getElementById(id)};
@@ -1778,6 +1819,46 @@ $('btnWhatsCodigo').onclick=function(){
   if(!perfil||!perfil.codigoPrivado)return;
   window.open('https://wa.me/?text='+encodeURIComponent(textoCompartilharCodigo()),'_blank');
 };
+/* compartilhar o TV OME: QR Code na tela e link pelo WhatsApp */
+var LINK_TVOME='https://brendoteco.github.io/TV-OME/';
+function textoCompartilharTvome(){
+  return '📺 TV OME — vídeo chamada aleatória com pessoas de verdade, ao vivo (só maiores de 18). Entra aqui: '+LINK_TVOME;
+}
+function abrirWhatsTvome(){
+  window.open('https://wa.me/?text='+encodeURIComponent(textoCompartilharTvome()),'_blank');
+}
+document.querySelectorAll('.btnMostrarQr').forEach(function(b){
+  b.onclick=function(){okMsg('okQr','');$('modalQr').style.display='flex'};
+});
+document.querySelectorAll('.btnWhatsTvome').forEach(function(b){b.onclick=abrirWhatsTvome});
+$('btnWhatsQr').onclick=abrirWhatsTvome;
+$('btnFecharQr').onclick=function(){$('modalQr').style.display='none'};
+$('modalQr').addEventListener('click',function(e){if(e.target===this)this.style.display='none'});
+$('btnCopiarLinkTvome').onclick=function(){
+  function pronto(){okMsg('okQr','✅ Link copiado! Cola onde quiser.')}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(LINK_TVOME).then(pronto).catch(function(){okMsg('okQr',LINK_TVOME)});
+  }else okMsg('okQr',LINK_TVOME);
+};
+$('btnCompartilharQr').onclick=function(){
+  var texto=textoCompartilharTvome();
+  function compartilharTexto(){
+    if(navigator.share){navigator.share({title:'TV OME',text:texto,url:LINK_TVOME}).catch(function(){})}
+    else abrirWhatsTvome();
+  }
+  try{
+    var dados=$('qrTvomeImg').src.split(',')[1];
+    var bin=atob(dados),bytes=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    var arquivo=new File([bytes],'tv-ome-qr.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[arquivo]})){
+      navigator.share({title:'TV OME',text:texto,files:[arquivo]}).catch(function(){});
+      return;
+    }
+  }catch(e){}
+  compartilharTexto();
+};
+
 /* quem cola o codigo chama; quem e dona aceita ou recusa */
 function fecharModalChamandoCodigo(){$('modalChamandoCodigo').style.display='none'}
 function limparChamadaCodigo(){
